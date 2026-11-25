@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { httpsOrigin, newDeviceToken, parseDeviceAttributes } from "@/lib/udid";
 import { isHex32, isLinkUsable } from "@/lib/resellers";
-import { verifyPurchaseCertification } from "@/lib/profile-token";
+import { verifyPurchaseCertification, verifyUniversalCertification } from "@/lib/profile-token";
 
 // iOS posts device attributes here after the visitor accepts the profile; it then follows a 301.
 export const Route = createFileRoute("/api/public/udid/callback")({
@@ -17,6 +17,10 @@ export const Route = createFileRoute("/api/public/udid/callback")({
         const pc = new URL(request.url).searchParams.get("pc");
         let codeId: string | null = null;
         let purchaseReseller = false;
+        const mc = new URL(request.url).searchParams.get("mc");
+        const secret = process.env["DNS_PROFILE_SIGNING_SECRET"];
+        const universalModel = mc && secret ? await verifyUniversalCertification(secret, mc) : null;
+        if (mc !== null && !universalModel) return new Response("Lien expiré", { status: 410 });
         if (pc !== null) {
           const secret = process.env["DNS_PROFILE_SIGNING_SECRET"];
           codeId = secret ? await verifyPurchaseCertification(secret, pc) : null;
@@ -52,6 +56,7 @@ export const Route = createFileRoute("/api/public/udid/callback")({
             reseller: !!resellerId || purchaseReseller,
             reseller_id: resellerId,
             access_code_id: codeId,
+            installer_model: universalModel,
           });
           if (error) return new Response("Erreur", { status: 500 });
         } else if (resellerId && existing) {
@@ -59,6 +64,10 @@ export const Route = createFileRoute("/api/public/udid/callback")({
         }
         if (existing && codeId) {
           const { error } = await supabaseAdmin.from("devices").update({ access_code_id: codeId, reseller: purchaseReseller || !!resellerId }).eq("id", existing.id);
+          if (error) return new Response("Erreur", { status: 500 });
+        }
+        if (existing && universalModel && !codeId && !resellerId) {
+          const { error } = await supabaseAdmin.from("devices").update({ installer_model: universalModel, access_code_id: null }).eq("id", existing.id);
           if (error) return new Response("Erreur", { status: 500 });
         }
         return new Response(null, { status: 301, headers: { Location: `${httpsOrigin(request.url)}/appareil/${token}` } });

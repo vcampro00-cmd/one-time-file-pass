@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { buildUdidProfile, httpsOrigin } from "@/lib/udid";
 import { isHex32, isLinkUsable } from "@/lib/resellers";
-import { verifyPurchaseCertification } from "@/lib/profile-token";
+import { verifyPurchaseCertification, verifyUniversalCertification } from "@/lib/profile-token";
 
 export const Route = createFileRoute("/api/public/udid/profile")({
   staticData: { sitemap: false },
@@ -10,6 +10,12 @@ export const Route = createFileRoute("/api/public/udid/profile")({
       GET: async ({ request }) => {
         const rl = new URL(request.url).searchParams.get("rl");
         let suffix = "";
+        const mc = new URL(request.url).searchParams.get("mc");
+        if (mc !== null) {
+          const secret = process.env["DNS_PROFILE_SIGNING_SECRET"];
+          if (!secret || !await verifyUniversalCertification(secret, mc)) return new Response("Lien expiré", { status: 410 });
+          suffix = `?mc=${encodeURIComponent(mc)}`;
+        }
         const pc = new URL(request.url).searchParams.get("pc");
         if (pc !== null) {
           const secret = process.env["DNS_PROFILE_SIGNING_SECRET"];

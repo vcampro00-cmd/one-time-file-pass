@@ -1,0 +1,2 @@
+ALTER TABLE public.devices ADD COLUMN installer_model text NULL CHECK (installer_model IN ('7', '8'));
+COMMENT ON COLUMN public.devices.installer_model IS 'Model selected during HMAC-authorized universal-code certification; a linked paid code model takes precedence.';

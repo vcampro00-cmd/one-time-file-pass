@@ -26,7 +26,7 @@ function Checkout({ reseller, iphone8 }: { reseller: boolean; iphone8: boolean }
   );
 }
 
-export function BuyCode({ reseller = false }: { reseller?: boolean }) {
+export function BuyCode({ reseller = false, model }: { reseller?: boolean; model?: "7" | "8" }) {
   const [open, setOpen] = useState<null | "7" | "8">(null);
   const price = reseller ? "50 €" : open === "8" ? "95 €" : "70 €";
   const isTest = (import.meta.env["VITE_PAYMENTS_CLIENT_TOKEN"] as string | undefined)?.startsWith("pk_test_");
@@ -39,12 +39,12 @@ export function BuyCode({ reseller = false }: { reseller?: boolean }) {
         </Button>
       ) : (
         <>
-          <Button type="button" variant="outline" size="lg" className="w-full" onClick={() => setOpen("8")}>
+          {model !== "7" && <Button type="button" variant="outline" size="lg" className="w-full" onClick={() => setOpen("8")}>
             <ShoppingCart /> iPhone 8 — 95 €
-          </Button>
-          <Button type="button" variant="outline" size="lg" className="w-full" onClick={() => setOpen("7")}>
+          </Button>}
+          {model !== "8" && <Button type="button" variant="outline" size="lg" className="w-full" onClick={() => setOpen("7")}>
             <ShoppingCart /> iPhone 7 — 70 €
-          </Button>
+          </Button>}
         </>
       )}
       {isTest && <p className="text-center text-xs text-muted-foreground">Mode test : aucun vrai paiement.</p>}

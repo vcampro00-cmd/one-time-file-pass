@@ -1,4 +1,5 @@
 // Short-lived signed token that unlocks the profile download after a valid code was entered.
+import { isIPhoneModel, type IPhoneModel } from "./iphone-model";
 // Format: "<expiresAtMs>.<hex hmac-sha256>". Works in the Worker runtime (Web Crypto only).
 
 export const PROFILE_TOKEN_TTL_MS = 20 * 60 * 1000;
@@ -58,6 +59,21 @@ export async function verifyCertifyToken(secret: string, token: string, now = Da
 
 export function certifyUrl(token: string) {
   return `/api/public/udid/profile?ct=${encodeURIComponent(token)}`;
+}
+
+export async function signUniversalCertification(secret: string, model: IPhoneModel, now = Date.now()): Promise<string> {
+  const exp = now + PROFILE_TOKEN_TTL_MS;
+  return `${exp}.${model}.${await hmac(secret, `universal-certify:${exp}:${model}`)}`;
+}
+
+export async function verifyUniversalCertification(secret: string, token: string, now = Date.now()): Promise<IPhoneModel | null> {
+  const [exp, model, sig, extra] = token.split(".");
+  if (!exp || !/^\d{1,15}$/.test(exp) || Number(exp) <= now || !isIPhoneModel(model) || !sig || extra !== undefined) return null;
+  const expected = await hmac(secret, `universal-certify:${exp}:${model}`);
+  if (sig.length !== expected.length) return null;
+  let diff = 0;
+  for (let i = 0; i < sig.length; i++) diff |= sig.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0 ? model : null;
 }
 
 export async function signPurchaseCertification(secret: string, codeId: string, now = Date.now()): Promise<string> {

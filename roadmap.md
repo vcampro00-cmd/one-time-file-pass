@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Add iPhone 8/7 selection before code entry, matching payment, and HMAC-bound universal-code model persisted through certification and compatible post-install downloads; 34 tests passed, both choices/reload verified desktop/mobile, actual universal redemption → callback → manifest → virtual camera signed download 200 with warranty below verified; test device removed. No publishing or physical-iPhone installation performed.
+
 - [x] Send iPhone 8 buyers from signed-IPA installation to compatible apps, with warranty below; 31 tests passed, real code redemption → certification callback → installation manifest → client page → signed download verified on desktop/mobile, cancellation blocked and test rows removed. No publishing or physical-iPhone test; the website detects installation start, not completion.
 
 - [x] Show reseller-device warranty end dates, five months from successful profile certification (used_at), in reseller history; expired dates turn red with EXPIRÉE. Eleven tests passed and actual signed-in reseller date verified on desktop/mobile (08/11/2026 → 08/04/2027). Existing credit-purchase button mobile overflow is outside this request; no publishing performed.

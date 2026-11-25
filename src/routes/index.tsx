@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Download, ExternalLink, Loader2, ShieldCheck, Smartphone, Upload } from "lucide-react";
+import { ArrowLeft, ArrowRight, Download, ExternalLink, Loader2, ShieldCheck, Smartphone, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/brand-logo";
 import { redeemAccessCode } from "@/lib/codes.functions";
@@ -11,15 +11,16 @@ import { BuyCode } from "@/components/buy-code";
 import { RecoverCode } from "@/components/recover-code";
 import { WarrantyForm } from "@/components/warranty-form";
 import { customerStepsQuery, DEFAULT_CUSTOMER_STEPS } from "@/lib/customer-steps";
+import { isIPhoneModel, type IPhoneModel } from "@/lib/iphone-model";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
   head: () => ({
     meta: [
-      { title: "VCAMPRO INSTALLER — Téléchargez vos fichiers avec un code" },
-      { name: "description", content: "Saisissez votre code à usage unique pour télécharger les fichiers partagés avec vous." },
-      { property: "og:title", content: "VCAMPRO INSTALLER — Téléchargez vos fichiers avec un code" },
-      { property: "og:description", content: "Codes à usage unique valables pendant 20 minutes." },
+      { title: "VCAMPRO INSTALLER — iPhone 8 et iPhone 7" },
+      { name: "description", content: "Choisissez votre iPhone, achetez ou saisissez votre code et retrouvez vos applications compatibles." },
+      { property: "og:title", content: "VCAMPRO INSTALLER — iPhone 8 et iPhone 7" },
+      { property: "og:description", content: "Certification et applications pour votre iPhone, avec un code valable 20 minutes." },
       { property: "og:site_name", content: "VCAMPRO INSTALLER" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -46,6 +47,7 @@ function Index() {
   const visible = settings.data ?? DEFAULT_CUSTOMER_STEPS;
   const redeem = useServerFn(redeemAccessCode);
   const [code, setCode] = useState("");
+  const [model, setModel] = useState<IPhoneModel | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [files, setFiles] = useState<FileLink[] | null>(null);
@@ -64,16 +66,18 @@ function Index() {
     setError(message);
   }
 
-  async function open(c: string, restoring = false) {
+  async function open(c: string, restoring = false, selected = model) {
     setLoading(true);
     setError(null);
     try {
-      const res = await redeem({ data: { code: c } });
+      const res = await redeem({ data: { code: c, ...(selected ? { model: selected } : {}) } });
       if (!res.ok) {
         if (restoring) sessionStorage.removeItem(SESSION_KEY);
         setError(restoring ? "Session expirée. Le code n’est plus valide." : "Code invalide ou expiré.");
       } else {
-        sessionStorage.setItem(SESSION_KEY, JSON.stringify({ code: c, expiresAt: res.expiresAt }));
+        const resolved = res.model ?? selected;
+        setModel(resolved);
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify({ code: c, expiresAt: res.expiresAt, model: resolved }));
         setFiles(res.files);
         setProfileHref(res.profileUrl);
         setCertifyHref(res.certifyUrl);
@@ -97,12 +101,14 @@ function Index() {
     try {
       const raw = sessionStorage.getItem(SESSION_KEY);
       if (!raw) return;
-      const s = JSON.parse(raw) as { code: string; expiresAt: string | null };
+      const s = JSON.parse(raw) as { code: string; expiresAt: string | null; model?: unknown };
       if (s.expiresAt && new Date(s.expiresAt).getTime() <= Date.now()) {
         sessionStorage.removeItem(SESSION_KEY);
         return;
       }
-      void open(s.code, true);
+      if (!isIPhoneModel(s.model)) { sessionStorage.removeItem(SESSION_KEY); return; }
+      setModel(s.model);
+      void open(s.code, true, s.model);
     } catch {
       sessionStorage.removeItem(SESSION_KEY);
     }
@@ -138,8 +144,27 @@ function Index() {
       </header>
 
       <section className="flex flex-1 items-start justify-center px-4 pb-16 pt-28 sm:pt-32">
-        {!files ? (
+        {!files && !model ? (
+          <div className="w-full max-w-sm space-y-8">
+            <div className="text-center space-y-3">
+              <h1 className="wordmark-gradient text-4xl font-black italic">VCAMPRO INSTALLER</h1>
+              <h2 className="text-xl font-bold">Quel est votre iPhone ?</h2>
+            </div>
+            <div className="grid gap-4">
+              {(["8", "7"] as const).map(m => (
+                <Button key={m} variant="outline" className="h-24 w-full justify-between px-6" onClick={() => setModel(m)}>
+                  <span className="flex items-center gap-4"><Smartphone className="h-8 w-8 text-accent" /><span className="text-xl font-bold">iPhone {m}</span></span>
+                  <ArrowRight className="h-5 w-5" />
+                </Button>
+              ))}
+            </div>
+          </div>
+        ) : !files ? (
           <form onSubmit={submit} className="flex w-full max-w-sm flex-col items-center">
+            <div className="mb-24 flex w-full items-center justify-between gap-3">
+              <Button type="button" variant="ghost" size="sm" onClick={() => { setModel(null); setCode(""); setError(null); }}><ArrowLeft /> Retour</Button>
+              <h1 className="font-mono text-sm font-bold" translate="no">iPhone {model}</h1>
+            </div>
             {/* The code entry is the padlock itself, in the logo's colors. */}
             <div className="relative">
               <svg
@@ -202,7 +227,7 @@ function Index() {
             </div>
 
             <div className="mt-6 flex w-64 max-w-full flex-col items-stretch gap-2">
-              <BuyCode />
+              {model && <BuyCode model={model} />}
               <RecoverCode />
             </div>
           </form>

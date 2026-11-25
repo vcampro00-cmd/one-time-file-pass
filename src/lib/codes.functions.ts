@@ -9,9 +9,10 @@ import {
   isMasterCode,
   normalizeCode,
 } from "./codes";
-import { certifyUrl, profileUrl, signCertifyToken, signProfileToken, signPurchaseCertification } from "./profile-token";
+import { certifyUrl, profileUrl, signCertifyToken, signProfileToken, signPurchaseCertification, signUniversalCertification } from "./profile-token";
+import { fileMatchesModel, isIPhoneModel, resolveAccessModel, type IPhoneModel } from "./iphone-model";
 
-type StoredFile = { id: string; name: string; size: number; storage_path: string };
+type StoredFile = { id: string; name: string; size: number; storage_path: string; model: string };
 type FileLink = { id: string; name: string; size: number; url: string };
 
 export const createAccessCode = createServerFn({ method: "POST" })
@@ -49,10 +50,11 @@ export const createAccessCode = createServerFn({ method: "POST" })
 
 // Public: a visitor redeems a password once.
 export const redeemAccessCode = createServerFn({ method: "POST" })
-  .validator((input: { code: string }) => {
+  .validator((input: { code: string; model?: IPhoneModel }) => {
     const code = normalizeCode(String(input?.code ?? ""));
     if (code.length !== CODE_LENGTH && !isMasterCode(code)) throw new Error("Code invalide");
-    return { code };
+    if (input.model !== undefined && !isIPhoneModel(input.model)) throw new Error("Modèle invalide");
+    return { code, model: input.model ?? null };
   })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -83,9 +85,11 @@ export const redeemAccessCode = createServerFn({ method: "POST" })
     if (isMasterCode(data.code)) {
       const { data: rows } = await supabaseAdmin
         .from("files")
-        .select("id, name, size, storage_path")
+        .select("id, name, size, storage_path, model")
         .order("created_at", { ascending: false });
-      return { ok: true as const, files: await sign(rows ?? []), profileUrl: await profileLink(), certifyUrl: await certifyLink(false), reseller: false, expiresAt: null as string | null };
+      const secret = process.env["DNS_PROFILE_SIGNING_SECRET"];
+      const certification = secret && data.model ? `/api/public/udid/profile?mc=${encodeURIComponent(await signUniversalCertification(secret, data.model))}` : await certifyLink(false);
+      return { ok: true as const, model: data.model, files: await sign((rows ?? []).filter(f => fileMatchesModel(f.model, data.model))), profileUrl: await profileLink(), certifyUrl: certification, reseller: false, expiresAt: null as string | null };
     }
 
     const hash = await hashCode(data.code);
@@ -94,7 +98,7 @@ export const redeemAccessCode = createServerFn({ method: "POST" })
     // Valid for its whole 10-minute window: reusable until expires_at, first use is recorded.
     const { data: claimed, error } = await supabaseAdmin
       .from("access_codes")
-      .select("id, used_at, expires_at, reseller")
+      .select("id, used_at, expires_at, reseller, model")
       .eq("code_hash", hash)
       .gt("expires_at", nowIso)
       .maybeSingle();
@@ -120,15 +124,16 @@ export const redeemAccessCode = createServerFn({ method: "POST" })
 
     const { data: links } = await supabaseAdmin
       .from("access_code_files")
-      .select("files(id, name, size, storage_path)")
+      .select("files(id, name, size, storage_path, model)")
       .eq("code_id", claimed.id);
 
+    const model = resolveAccessModel(claimed.model, data.model);
     const rows: StoredFile[] = [];
     for (const l of links ?? []) {
       const f = l.files as unknown as StoredFile | null;
-      if (f) rows.push(f);
+      if (f && fileMatchesModel(f.model, model)) rows.push(f);
     }
     const secret = process.env["DNS_PROFILE_SIGNING_SECRET"];
     const certification = secret ? `/api/public/udid/profile?pc=${encodeURIComponent(await signPurchaseCertification(secret, claimed.id))}` : null;
-    return { ok: true as const, files: await sign(rows), profileUrl: await profileLink(), certifyUrl: certification, reseller: claimed.reseller, expiresAt: expiresAt as string | null };
+    return { ok: true as const, model, files: await sign(rows), profileUrl: await profileLink(), certifyUrl: certification, reseller: claimed.reseller, expiresAt: expiresAt as string | null };
   });

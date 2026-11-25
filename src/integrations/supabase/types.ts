@@ -142,6 +142,7 @@ export type Database = {
           customer_phone: string | null
           id: string
           installed_at: string | null
+          installer_model: string | null
           ios_version: string | null
           ipa_path: string | null
           label: string | null
@@ -163,6 +164,7 @@ export type Database = {
           customer_phone?: string | null
           id?: string
           installed_at?: string | null
+          installer_model?: string | null
           ios_version?: string | null
           ipa_path?: string | null
           label?: string | null
@@ -184,6 +186,7 @@ export type Database = {
           customer_phone?: string | null
           id?: string
           installed_at?: string | null
+          installer_model?: string | null
           ios_version?: string | null
           ipa_path?: string | null
           label?: string | null
