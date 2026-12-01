@@ -7,9 +7,9 @@ export const Route = createFileRoute("/revenda")({
   head: () => ({
     meta: [
       { name: "robots", content: "noindex, nofollow" },
-      { title: "Espace revendeur — VCAMPRO INSTALLER" },
+      { title: "Code au tarif revendeur — VCAMPRO INSTALLER" },
       { name: "description", content: "Tarif revendeur pour les codes d’accès VCAMPRO INSTALLER." },
-      { property: "og:title", content: "Espace revendeur — VCAMPRO INSTALLER" },
+      { property: "og:title", content: "Code au tarif revendeur — VCAMPRO INSTALLER" },
       { property: "og:description", content: "Code d’accès 20 minutes au tarif revendeur." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

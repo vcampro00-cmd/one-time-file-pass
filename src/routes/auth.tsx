@@ -53,7 +53,7 @@ function AuthPage() {
 
   return (
     <main className="grid-paper flex min-h-screen items-center justify-center px-4">
-      <form onSubmit={submit} className="panel w-full max-w-sm space-y-5 p-8">
+      <form onSubmit={submit} className="auth-form w-full max-w-sm space-y-5 py-10">
         <BrandLogo className="mx-auto h-36 w-56 max-w-full" />
         <h1 className="text-2xl font-bold">{mode === "in" ? "Se connecter" : "Créer un compte"}</h1>
         <div className="space-y-2">

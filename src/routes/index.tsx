@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, Download, ExternalLink, Loader2, ShieldCheck, Smartphone, Upload } from "lucide-react";
+import { ArrowLeft, ArrowRight, Download, ExternalLink, Loader2, ShieldCheck, Smartphone, LockKeyhole } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/brand-logo";
 import { redeemAccessCode } from "@/lib/codes.functions";
@@ -138,22 +138,20 @@ function Index() {
     <main className="grid-paper access-workspace flex min-h-screen flex-col">
       <header className="cyber-header flex items-center justify-between gap-4 px-4 py-3 sm:px-8">
         <BrandLogo className="h-14 w-24 shrink-0 sm:h-16 sm:w-28" />
-        <Link to="/painel" className="border-l border-primary/50 pl-4 font-mono text-xs uppercase text-muted-foreground transition-colors hover:text-accent">
-          Espace propriétaire →
-        </Link>
+        <Button asChild variant="outline" size="sm"><Link to="/painel">Espace propriétaire <ArrowRight /></Link></Button>
       </header>
 
-      <section className="flex flex-1 items-start justify-center px-4 pb-16 pt-28 sm:pt-32">
+      <section className="access-content flex flex-1 items-start justify-center px-5 pb-16 pt-10 sm:pt-14">
         {!files && !model ? (
-          <div className="w-full max-w-sm space-y-8">
-            <div className="text-center space-y-3">
-              <h1 className="wordmark-gradient text-4xl font-black italic">VCAMPRO INSTALLER</h1>
-              <h2 className="text-xl font-bold">Quel est votre iPhone ?</h2>
+          <div className="w-full max-w-xl space-y-8">
+            <div className="text-center space-y-6">
+              <h1><span className="sr-only">VCAMPRO INSTALLER</span><BrandLogo className="mx-auto w-80 max-w-full" /></h1>
+              <h2 className="text-2xl font-bold">Quel est votre iPhone ?</h2>
             </div>
-            <div className="grid gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               {(["8", "7"] as const).map(m => (
-                <Button key={m} variant="outline" className="h-24 w-full justify-between px-6" onClick={() => setModel(m)}>
-                  <span className="flex items-center gap-4"><Smartphone className="h-8 w-8 text-accent" /><span className="text-xl font-bold">iPhone {m}</span></span>
+                <Button key={m} variant="outline" className="model-choice h-28 w-full justify-between px-6 sm:h-36" onClick={() => setModel(m)}>
+                  <span className="flex items-center gap-4"><Smartphone className="size-9 text-accent" /><span className="text-xl font-bold">iPhone {m}</span></span>
                   <ArrowRight className="h-5 w-5" />
                 </Button>
               ))}
@@ -161,36 +159,16 @@ function Index() {
           </div>
         ) : !files ? (
           <form onSubmit={submit} className="flex w-full max-w-sm flex-col items-center">
-            <div className="mb-24 flex w-full items-center justify-between gap-3">
+            <div className="mb-6 flex w-full items-center justify-between gap-3">
               <Button type="button" variant="ghost" size="sm" onClick={() => { setModel(null); setCode(""); setError(null); }}><ArrowLeft /> Retour</Button>
               <h1 className="font-mono text-sm font-bold" translate="no">iPhone {model}</h1>
             </div>
-            {/* The code entry is the padlock itself, in the logo's colors. */}
-            <div className="relative">
-              <svg
-                aria-hidden
-                viewBox="0 0 100 92"
-                className="absolute -top-[4.6rem] left-1/2 z-0 w-28 -translate-x-[42%] -rotate-[18deg] sm:w-32"
-                fill="none"
-              >
-                <defs>
-                  <linearGradient id="shackleGrad" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0" stopColor="var(--lock-cyan)" />
-                    <stop offset="0.55" stopColor="var(--lock-blue)" />
-                    <stop offset="1" stopColor="var(--lock-purple)" />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M 21 92 L 21 44 A 29 29 0 0 1 79 44 L 79 92"
-                  stroke="url(#shackleGrad)"
-                  strokeWidth="14"
-                  strokeLinecap="round"
-                />
-              </svg>
-              <div className="lock-body relative z-10 flex w-64 flex-col items-center gap-4 rounded-[2.75rem] px-7 pb-7 pt-12 sm:w-72 sm:rounded-[3.25rem]">
-                <div aria-hidden className="pointer-events-none absolute inset-x-8 top-2 h-8 rounded-full bg-foreground/10 blur-md" />
-                <Upload className="h-8 w-8 text-accent" strokeWidth={2.5} />
+            <BrandLogo className="mb-8 w-64 max-w-full" />
+            <div className="w-full">
+              <div className="lock-body relative flex w-full flex-col items-center gap-4 rounded-md p-6 sm:p-8">
+                <label htmlFor="access-code" className="flex items-center gap-2 self-start font-mono text-xs font-bold uppercase text-accent"><LockKeyhole className="size-4" /> Code d'accès</label>
                 <input
+                  id="access-code"
                   value={code}
                   onChange={(e) => setCode(maskCode(e.target.value))}
                   placeholder="XXXX-XXXX"
@@ -211,22 +189,13 @@ function Index() {
               </div>
             </div>
 
-            {/* Wordmark, as on the logo. */}
-            <div className="mt-7 text-center">
-              <h1 className="wordmark-gradient text-5xl font-black italic sm:text-6xl">
-                VCAMPRO
-              </h1>
-              <div className="wordmark-pill mt-3 inline-flex items-center gap-3 rounded-full px-5 py-1.5">
-                <span aria-hidden className="wordmark-dash-left h-0.5 w-7 rounded-full" />
-                <span className="font-mono text-xs font-bold uppercase">Installer</span>
-                <span aria-hidden className="wordmark-dash-right h-0.5 w-7 rounded-full" />
-              </div>
+            <div className="mt-5 text-center">
               <p className="mt-4 text-xs text-muted-foreground">
                 Chaque code reste valable 20 minutes, puis expire définitivement.
               </p>
             </div>
 
-            <div className="mt-6 flex w-64 max-w-full flex-col items-stretch gap-2">
+            <div className="mt-6 flex w-full flex-col items-stretch gap-3">
               {model && <BuyCode model={model} />}
               <RecoverCode />
             </div>

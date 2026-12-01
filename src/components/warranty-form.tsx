@@ -1,31 +1,37 @@
 import { useState } from "react";
 import { FileCheck2, Smartphone } from "lucide-react";
-import logo from "@/assets/vcampro-installer-logo-red.png";
+import logo from "@/assets/vcampro-installer-logo-green.png.asset.json";
 import { Button } from "@/components/ui/button";
 import { isValidImei, warrantyEnd, WARRANTY_MONTHS } from "@/lib/warranty";
 
 async function loadImage(src: string) {
   const img = new Image();
+  img.crossOrigin = "anonymous";
   img.src = src;
   await img.decode();
   const c = document.createElement("canvas");
   c.width = img.naturalWidth; c.height = img.naturalHeight;
-  c.getContext("2d")!.drawImage(img, 0, 0);
+  const context = c.getContext("2d");
+  if (!context) throw new Error("Image indisponible");
+  context.drawImage(img, 0, 0);
   return { data: c.toDataURL("image/png"), w: img.naturalWidth, h: img.naturalHeight };
 }
 
 async function makePdf(name: string, imei: string, idLabel = "Numéro IMEI", months = WARRANTY_MONTHS) {
   const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ unit: "mm", format: "a4" });
-  const red: [number, number, number] = [200, 20, 30];
+  const pdfAccent = getComputedStyle(document.documentElement).getPropertyValue("--document-accent").trim().split(" ").map(Number);
+  const [r, g, b] = pdfAccent;
+  if (r === undefined || g === undefined || b === undefined || !pdfAccent.every(Number.isFinite)) throw new Error("Couleur indisponible");
+  const accent: [number, number, number] = [r, g, b];
   const start = new Date();
   const end = warrantyEnd(start, months);
   const fmt = (d: Date) => d.toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });
   const no = `VC-G-${start.getFullYear()}${String(start.getMonth() + 1).padStart(2, "0")}${String(start.getDate()).padStart(2, "0")}-${imei.slice(-6).toUpperCase()}`;
 
   doc.setFillColor(12, 12, 14); doc.rect(0, 0, 210, 48, "F");
-  doc.setFillColor(...red); doc.rect(0, 48, 210, 1.5, "F");
-  const l = await loadImage(logo);
+  doc.setFillColor(...accent); doc.rect(0, 48, 210, 1.5, "F");
+  const l = await loadImage(logo.url);
   doc.addImage(l.data, "PNG", 14, 6, 54, (54 * l.h) / l.w);
   doc.setTextColor(255, 255, 255); doc.setFont("helvetica", "bold"); doc.setFontSize(20);
   doc.text("CERTIFICAT DE GARANTIE", 196, 24, { align: "right" });
@@ -36,7 +42,7 @@ async function makePdf(name: string, imei: string, idLabel = "Numéro IMEI", mon
   doc.setTextColor(20, 20, 20);
   let y = 66;
   const row = (label: string, value: string) => {
-    doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(...red);
+    doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(...accent);
     doc.text(label.toUpperCase(), 20, y);
     doc.setFont("helvetica", "normal"); doc.setFontSize(13); doc.setTextColor(20, 20, 20);
     doc.text(value, 20, y + 7);
@@ -49,8 +55,8 @@ async function makePdf(name: string, imei: string, idLabel = "Numéro IMEI", mon
   row(`Validité (${months} mois)`, `Jusqu’au ${fmt(end)}`);
 
   y += 4;
-  doc.setFillColor(248, 240, 240); doc.setDrawColor(...red); doc.roundedRect(20, y, 170, 42, 2, 2, "FD");
-  doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(...red);
+  doc.setFillColor(248, 248, 248); doc.setDrawColor(...accent); doc.roundedRect(20, y, 170, 42, 2, 2, "FD");
+  doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(...accent);
   doc.text("Observation", 26, y + 9);
   doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(40, 40, 40);
   doc.text(doc.splitTextToSize(
@@ -59,7 +65,7 @@ async function makePdf(name: string, imei: string, idLabel = "Numéro IMEI", mon
 
   // Stamp
   const cx = 150, cy = 245;
-  doc.setDrawColor(...red); doc.setTextColor(...red);
+  doc.setDrawColor(...accent); doc.setTextColor(...accent);
   doc.setLineWidth(1.2); doc.circle(cx, cy, 22);
   doc.setLineWidth(0.5); doc.circle(cx, cy, 18.5);
   doc.setFont("helvetica", "bold"); doc.setFontSize(11);

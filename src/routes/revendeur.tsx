@@ -67,9 +67,9 @@ function Login({ onLogin }: { onLogin: (s: string) => void }) {
     onLogin(res.session);
   }
   return (
-    <main className="mx-auto max-w-sm space-y-6 px-4 py-10">
+    <main className="reseller-workspace mx-auto max-w-sm space-y-6 px-5 py-10">
       <BrandLogo />
-      <form onSubmit={submit} className="space-y-3 rounded-lg border border-border p-5">
+      <form onSubmit={submit} className="space-y-4 border-t border-border py-6">
         <h1 className="text-xl font-bold">Espace revendeur</h1>
         <Input autoComplete="username" autoCapitalize="none" placeholder="Identifiant" value={username} onChange={(e) => setUsername(e.target.value)} />
         <Input type="password" autoComplete="current-password" placeholder="Mot de passe" value={password} onChange={(e) => setPassword(e.target.value)} />
@@ -124,8 +124,8 @@ function Panel({ session, onLogout }: { session: string; onLogout: () => void })
   if (!p) return <main className="space-y-4 p-10 text-center"><p>Session expirée ou compte désactivé.</p><Button variant="brand" onClick={onLogout}><LogIn /> Se reconnecter</Button></main>;
 
   return (
-    <main className="mx-auto max-w-2xl space-y-6 px-4 py-8">
-      <BrandLogo />
+    <main className="reseller-workspace mx-auto max-w-3xl space-y-8 px-5 py-8">
+      <BrandLogo className="mx-auto w-64 max-w-full" />
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm text-muted-foreground">Espace revendeur</p>
@@ -141,7 +141,7 @@ function Panel({ session, onLogout }: { session: string; onLogout: () => void })
       <BuyCredits session={key} />
       <ChangePassword session={key} />
 
-      <section className="space-y-3 rounded-lg border border-border p-5">
+      <section className="access-step space-y-4 py-6">
         <h2 className="flex items-center gap-2 font-semibold"><Smartphone className="size-5" /> Nouvel appareil</h2>
         <p className="text-sm text-muted-foreground">Chaque appareil utilise 1 crédit. Le lien est valable 24 h pour un seul iPhone, garantie 5 mois.</p>
         <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Nom du client (facultatif)" maxLength={80} />

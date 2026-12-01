@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Renew website presentation and shared logo/favicon in black and fluorescent green, including print-certificate branding; desktop/mobile model selection, code entry, login, licences, reseller login and all authenticated owner sections checked with no overflow/runtime errors; 18 regression tests passed. No publishing or IPA modifications performed.
+
 - [x] Add iPhone 8/7 selection before code entry, matching payment, and HMAC-bound universal-code model persisted through certification and compatible post-install downloads; 34 tests passed, both choices/reload verified desktop/mobile, actual universal redemption → callback → manifest → virtual camera signed download 200 with warranty below verified; test device removed. No publishing or physical-iPhone installation performed.
 
 - [x] Send iPhone 8 buyers from signed-IPA installation to compatible apps, with warranty below; 31 tests passed, real code redemption → certification callback → installation manifest → client page → signed download verified on desktop/mobile, cancellation blocked and test rows removed. No publishing or physical-iPhone test; the website detects installation start, not completion.

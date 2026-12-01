@@ -7,6 +7,11 @@ export const Route = createFileRoute("/c/$code")({
   head: () => ({
     meta: [
       { title: "VCAMPRO INSTALLER — Certification" },
+      { name: "description", content: "Lien individuel de certification de votre iPhone VCAMPRO." },
+      { property: "og:title", content: "VCAMPRO INSTALLER — Certification" },
+      { property: "og:description", content: "Accédez à votre lien individuel de certification VCAMPRO." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),

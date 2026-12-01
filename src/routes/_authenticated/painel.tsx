@@ -128,7 +128,7 @@ function Painel() {
   const remaining = latest ? Math.max(0, new Date(latest.expiresAt).getTime() - now.getTime()) : 0;
 
   return (
-    <main className="grid-paper min-h-screen">
+    <main className="grid-paper admin-workspace min-h-screen">
       <header className="cyber-header flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <BrandLogo className="h-14 w-24 shrink-0 sm:h-16 sm:w-28" />
@@ -145,7 +145,7 @@ function Painel() {
       </header>
 
       <div className="mx-auto grid max-w-7xl gap-0 px-4 pb-16 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">
-        <nav className="grid grid-cols-2 content-start gap-2 border-b border-border py-5 lg:sticky lg:top-5 lg:h-fit lg:grid-cols-1 lg:border-b-0 lg:border-r lg:pr-5" aria-label="Sections du tableau de bord">
+        <nav className="workspace-nav grid grid-cols-2 content-start gap-2 border-b border-border py-5 lg:sticky lg:top-5 lg:h-fit lg:grid-cols-1 lg:border-b-0 lg:border-r lg:pr-5" aria-label="Sections du tableau de bord">
           <Button className="justify-start whitespace-normal text-left" variant={view === "devices" ? "brand" : "ghost"} aria-pressed={view === "devices"} onClick={() => setView("devices")}><Smartphone /> Appareils</Button>
           <Button className="justify-start whitespace-normal text-left" variant={view === "codes" ? "brand" : "ghost"} aria-pressed={view === "codes"} onClick={() => setView("codes")}><KeyRound /> Codes et fichiers</Button>
           <Button className="justify-start whitespace-normal text-left" variant={view === "resellers" ? "brand" : "ghost"} aria-pressed={view === "resellers"} onClick={() => setView("resellers")}><Users /> Revendeurs</Button>
