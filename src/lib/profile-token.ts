@@ -57,8 +57,10 @@ export async function verifyCertifyToken(secret: string, token: string, now = Da
   return diff === 0 ? { reseller: r === "1" } : null;
 }
 
+export const UDID_PROFILE_PATH = "/api/public/udid/profile.mobileconfig";
+
 export function certifyUrl(token: string) {
-  return `/api/public/udid/profile?ct=${encodeURIComponent(token)}`;
+  return `${UDID_PROFILE_PATH}?ct=${encodeURIComponent(token)}`;
 }
 
 export async function signUniversalCertification(secret: string, model: IPhoneModel, now = Date.now()): Promise<string> {

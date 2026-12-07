@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Fix iPhone 11 on iOS 18.5 opening the certification profile as text in Safari: all certification flows now use a real .mobileconfig URL with the exact Apple MIME type, and legacy profile URLs redirect to it. Seventeen tests passed; new URL, redirect and direct certification page verified over HTTP. Physical-iPhone installation and publishing remain unverified.
+
 - [x] Add separate iPhone SE 2020 and iPhone 11 choices at 150 € each; certification only, with the owner uploading each signed IPA manually from the device row. Twenty tests passed; two complete test-card purchases, model-bound code redemption, zero automatic files, signed profiles HTTP 200, reload and desktop/mobile presentation verified. Test rows removed; no physical-iPhone installation or publishing performed.
 
 - [x] Renew website presentation and shared logo/favicon in black and fluorescent green, including print-certificate branding; desktop/mobile model selection, code entry, login, licences, reseller login and all authenticated owner sections checked with no overflow/runtime errors; 18 regression tests passed. No publishing or IPA modifications performed.

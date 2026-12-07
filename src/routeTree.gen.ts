@@ -31,6 +31,7 @@ import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/publi
 import { Route as ApiPublicUdidCallbackRouteImport } from './routes/api/public/udid/callback'
 import { Route as ApiPublicUdidManifestRouteImport } from './routes/api/public/udid/manifest'
 import { Route as ApiPublicUdidProfileRouteImport } from './routes/api/public/udid/profile'
+import { Route as ApiPublicUdidProfileDotmobileconfigRouteImport } from './routes/api/public/udid/profile[.]mobileconfig'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -143,6 +144,12 @@ const ApiPublicUdidProfileRoute = ApiPublicUdidProfileRouteImport.update({
   path: '/api/public/udid/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicUdidProfileDotmobileconfigRoute =
+  ApiPublicUdidProfileDotmobileconfigRouteImport.update({
+    id: '/api/public/udid/profile.mobileconfig',
+    path: '/api/public/udid/profile.mobileconfig',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -166,6 +173,7 @@ export interface FileRoutesByFullPath {
   '/api/public/udid/callback': typeof ApiPublicUdidCallbackRoute
   '/api/public/udid/manifest': typeof ApiPublicUdidManifestRoute
   '/api/public/udid/profile': typeof ApiPublicUdidProfileRoute
+  '/api/public/udid/profile.mobileconfig': typeof ApiPublicUdidProfileDotmobileconfigRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -189,6 +197,7 @@ export interface FileRoutesByTo {
   '/api/public/udid/callback': typeof ApiPublicUdidCallbackRoute
   '/api/public/udid/manifest': typeof ApiPublicUdidManifestRoute
   '/api/public/udid/profile': typeof ApiPublicUdidProfileRoute
+  '/api/public/udid/profile.mobileconfig': typeof ApiPublicUdidProfileDotmobileconfigRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -214,6 +223,7 @@ export interface FileRoutesById {
   '/api/public/udid/callback': typeof ApiPublicUdidCallbackRoute
   '/api/public/udid/manifest': typeof ApiPublicUdidManifestRoute
   '/api/public/udid/profile': typeof ApiPublicUdidProfileRoute
+  '/api/public/udid/profile.mobileconfig': typeof ApiPublicUdidProfileDotmobileconfigRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -239,6 +249,7 @@ export interface FileRouteTypes {
     | '/api/public/udid/callback'
     | '/api/public/udid/manifest'
     | '/api/public/udid/profile'
+    | '/api/public/udid/profile.mobileconfig'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -262,6 +273,7 @@ export interface FileRouteTypes {
     | '/api/public/udid/callback'
     | '/api/public/udid/manifest'
     | '/api/public/udid/profile'
+    | '/api/public/udid/profile.mobileconfig'
   id:
     | '__root__'
     | '/'
@@ -286,6 +298,7 @@ export interface FileRouteTypes {
     | '/api/public/udid/callback'
     | '/api/public/udid/manifest'
     | '/api/public/udid/profile'
+    | '/api/public/udid/profile.mobileconfig'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -308,6 +321,7 @@ export interface RootRouteChildren {
   ApiPublicUdidCallbackRoute: typeof ApiPublicUdidCallbackRoute
   ApiPublicUdidManifestRoute: typeof ApiPublicUdidManifestRoute
   ApiPublicUdidProfileRoute: typeof ApiPublicUdidProfileRoute
+  ApiPublicUdidProfileDotmobileconfigRoute: typeof ApiPublicUdidProfileDotmobileconfigRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -466,6 +480,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicUdidProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/udid/profile.mobileconfig': {
+      id: '/api/public/udid/profile.mobileconfig'
+      path: '/api/public/udid/profile.mobileconfig'
+      fullPath: '/api/public/udid/profile.mobileconfig'
+      preLoaderRoute: typeof ApiPublicUdidProfileDotmobileconfigRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -514,6 +535,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicUdidCallbackRoute: ApiPublicUdidCallbackRoute,
   ApiPublicUdidManifestRoute: ApiPublicUdidManifestRoute,
   ApiPublicUdidProfileRoute: ApiPublicUdidProfileRoute,
+  ApiPublicUdidProfileDotmobileconfigRoute:
+    ApiPublicUdidProfileDotmobileconfigRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

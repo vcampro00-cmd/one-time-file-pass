@@ -6,10 +6,14 @@ import {
   modelFromPriceLookupKey,
   resolveAccessModel,
 } from "./iphone-model";
-import { signUniversalCertification, verifyUniversalCertification } from "./profile-token";
+import { UDID_PROFILE_PATH, certifyUrl, signUniversalCertification, verifyUniversalCertification } from "./profile-token";
 import { canDownloadFollowup } from "./device-followup";
 
 describe("selected iPhone and universal access", () => {
+  it("uses a .mobileconfig certification URL for recent Safari versions", () => {
+    expect(UDID_PROFILE_PATH).toBe("/api/public/udid/profile.mobileconfig");
+    expect(certifyUrl("token")).toBe("/api/public/udid/profile.mobileconfig?ct=token");
+  });
   it("universal iPhone 8 selection includes camera apps for 8 and shared files, not 7", () => {
     const model = resolveAccessModel(null, "8");
     expect(model).toBe("8");

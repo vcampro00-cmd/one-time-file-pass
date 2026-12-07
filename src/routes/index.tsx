@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Download, ExternalLink, Loader2, ShieldCheck, Sm
 import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/brand-logo";
 import { redeemAccessCode } from "@/lib/codes.functions";
+import { UDID_PROFILE_PATH } from "@/lib/profile-token";
 import { isCodeComplete, maskCode } from "@/lib/codes";
 import { BuyCode } from "@/components/buy-code";
 import { RecoverCode } from "@/components/recover-code";
@@ -241,7 +242,7 @@ function Index() {
                 <li>Votre appareil sera identifié. Gardez la page de confirmation : l'application y apparaîtra dès qu'elle sera prête.</li>
               </ol>
               <Button asChild variant="brand" className="h-11 w-full font-mono text-xs font-bold uppercase">
-                <a href={certifyHref ?? "/api/public/udid/profile"}>
+                <a href={certifyHref ?? UDID_PROFILE_PATH}>
                   <Smartphone className="h-4 w-4" /> Certifier l'appareil
                 </a>
               </Button>

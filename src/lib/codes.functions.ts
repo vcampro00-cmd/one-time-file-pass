@@ -9,7 +9,7 @@ import {
   isMasterCode,
   normalizeCode,
 } from "./codes";
-import { certifyUrl, profileUrl, signCertifyToken, signProfileToken, signPurchaseCertification, signUniversalCertification } from "./profile-token";
+import { UDID_PROFILE_PATH, certifyUrl, profileUrl, signCertifyToken, signProfileToken, signPurchaseCertification, signUniversalCertification } from "./profile-token";
 import { fileMatchesModel, isIPhoneModel, resolveAccessModel, type IPhoneModel } from "./iphone-model";
 
 type StoredFile = { id: string; name: string; size: number; storage_path: string; model: string };
@@ -88,7 +88,7 @@ export const redeemAccessCode = createServerFn({ method: "POST" })
         .select("id, name, size, storage_path, model")
         .order("created_at", { ascending: false });
       const secret = process.env["DNS_PROFILE_SIGNING_SECRET"];
-      const certification = secret && data.model ? `/api/public/udid/profile?mc=${encodeURIComponent(await signUniversalCertification(secret, data.model))}` : await certifyLink(false);
+      const certification = secret && data.model ? `${UDID_PROFILE_PATH}?mc=${encodeURIComponent(await signUniversalCertification(secret, data.model))}` : await certifyLink(false);
       return { ok: true as const, model: data.model, files: await sign((rows ?? []).filter(f => fileMatchesModel(f.model, data.model))), profileUrl: await profileLink(), certifyUrl: certification, reseller: false, expiresAt: null as string | null };
     }
 
@@ -134,6 +134,6 @@ export const redeemAccessCode = createServerFn({ method: "POST" })
       if (f && fileMatchesModel(f.model, model)) rows.push(f);
     }
     const secret = process.env["DNS_PROFILE_SIGNING_SECRET"];
-    const certification = secret ? `/api/public/udid/profile?pc=${encodeURIComponent(await signPurchaseCertification(secret, claimed.id))}` : null;
+    const certification = secret ? `${UDID_PROFILE_PATH}?pc=${encodeURIComponent(await signPurchaseCertification(secret, claimed.id))}` : null;
     return { ok: true as const, model, files: await sign(rows), profileUrl: await profileLink(), certifyUrl: certification, reseller: claimed.reseller, expiresAt: expiresAt as string | null };
   });

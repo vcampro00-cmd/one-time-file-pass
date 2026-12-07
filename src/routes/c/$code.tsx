@@ -1,5 +1,6 @@
 import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 import { isLinkUsable, isShortCode } from "@/lib/resellers";
+import { UDID_PROFILE_PATH } from "@/lib/profile-token";
 
 // Short public certification link: /c/ABC123 redirects to the full profile download.
 export const Route = createFileRoute("/c/$code")({
@@ -25,7 +26,7 @@ export const Route = createFileRoute("/c/$code")({
       .eq("short_code", code)
       .maybeSingle();
     if (!isLinkUsable(link)) throw notFound();
-    throw redirect({ href: `/api/public/udid/profile?rl=${link!.token}` });
+    throw redirect({ href: `${UDID_PROFILE_PATH}?rl=${link!.token}` });
   },
   component: () => null,
   notFoundComponent: () => (

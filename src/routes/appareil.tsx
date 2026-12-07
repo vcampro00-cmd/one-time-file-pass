@@ -2,6 +2,7 @@ import { createFileRoute, Link, Outlet, useMatch } from "@tanstack/react-router"
 import { Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/brand-logo";
+import { UDID_PROFILE_PATH } from "@/lib/profile-token";
 
 export const Route = createFileRoute("/appareil")({
   staticData: { sitemap: false },
@@ -37,7 +38,7 @@ function Appareil() {
               <li>Vous revenez automatiquement ici avec votre identifiant.</li>
             </ol>
             <Button asChild variant="brand" className="h-11 w-full font-mono text-xs font-bold uppercase">
-              <a href="/api/public/udid/profile"><Smartphone className="h-4 w-4" /> Certifier l'appareil</a>
+              <a href={UDID_PROFILE_PATH}><Smartphone className="h-4 w-4" /> Certifier l'appareil</a>
             </Button>
           </div>
         )}
