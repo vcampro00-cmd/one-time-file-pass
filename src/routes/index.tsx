@@ -11,16 +11,16 @@ import { BuyCode } from "@/components/buy-code";
 import { RecoverCode } from "@/components/recover-code";
 import { WarrantyForm } from "@/components/warranty-form";
 import { customerStepsQuery, DEFAULT_CUSTOMER_STEPS } from "@/lib/customer-steps";
-import { isIPhoneModel, type IPhoneModel } from "@/lib/iphone-model";
+import { IPHONE_MODEL_LABELS, isCertificationOnlyModel, isIPhoneModel, type IPhoneModel } from "@/lib/iphone-model";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
   head: () => ({
     meta: [
-      { title: "VCAMPRO INSTALLER — iPhone 8 et iPhone 7" },
-      { name: "description", content: "Choisissez votre iPhone, achetez ou saisissez votre code et retrouvez vos applications compatibles." },
-      { property: "og:title", content: "VCAMPRO INSTALLER — iPhone 8 et iPhone 7" },
-      { property: "og:description", content: "Certification et applications pour votre iPhone, avec un code valable 20 minutes." },
+      { title: "VCAMPRO INSTALLER — Certification iPhone" },
+      { name: "description", content: "Choisissez votre iPhone SE 2020, iPhone 11, iPhone 8 ou iPhone 7, puis achetez ou saisissez votre code." },
+      { property: "og:title", content: "VCAMPRO INSTALLER — Certification iPhone" },
+      { property: "og:description", content: "Certification pour iPhone SE 2020, iPhone 11, iPhone 8 et iPhone 7, avec un code valable 20 minutes." },
       { property: "og:site_name", content: "VCAMPRO INSTALLER" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -48,6 +48,7 @@ function Index() {
   const redeem = useServerFn(redeemAccessCode);
   const [code, setCode] = useState("");
   const [model, setModel] = useState<IPhoneModel | null>(null);
+  const certificationOnly = isCertificationOnlyModel(model);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [files, setFiles] = useState<FileLink[] | null>(null);
@@ -149,9 +150,9 @@ function Index() {
               <h2 className="text-2xl font-bold">Quel est votre iPhone ?</h2>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              {(["8", "7"] as const).map(m => (
+              {(["se2020", "11", "8", "7"] as const).map(m => (
                 <Button key={m} variant="outline" className="model-choice h-28 w-full justify-between px-6 sm:h-36" onClick={() => setModel(m)}>
-                  <span className="flex items-center gap-4"><Smartphone className="size-9 text-accent" /><span className="text-xl font-bold">iPhone {m}</span></span>
+                  <span className="flex items-center gap-4"><Smartphone className="size-9 shrink-0 text-accent" /><span className="text-left text-xl font-bold">{IPHONE_MODEL_LABELS[m]}</span></span>
                   <ArrowRight className="h-5 w-5" />
                 </Button>
               ))}
@@ -161,7 +162,7 @@ function Index() {
           <form onSubmit={submit} className="flex w-full max-w-sm flex-col items-center">
             <div className="mb-6 flex w-full items-center justify-between gap-3">
               <Button type="button" variant="ghost" size="sm" onClick={() => { setModel(null); setCode(""); setError(null); }}><ArrowLeft /> Retour</Button>
-              <h1 className="font-mono text-sm font-bold" translate="no">iPhone {model}</h1>
+              <h1 className="font-mono text-sm font-bold" translate="no">{model ? IPHONE_MODEL_LABELS[model] : "iPhone"}</h1>
             </div>
             <BrandLogo className="mb-8 w-64 max-w-full" />
             <div className="w-full">
@@ -209,7 +210,7 @@ function Index() {
             )}
 
             {/* Step 1: DNS profile, step by step */}
-            {visible.dns && <div className="access-step space-y-3 py-6">
+            {!certificationOnly && visible.dns && <div className="access-step space-y-3 py-6">
               <h2 className="text-lg font-bold">1. Profil DNS</h2>
               <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
                 <li>Ouvrez cette page dans Safari sur votre iPhone.</li>
@@ -247,7 +248,7 @@ function Index() {
             </div>
 
             {/* Step 3: link */}
-            {visible.link && <div className="access-step space-y-3 py-6">
+            {!certificationOnly && visible.link && <div className="access-step space-y-3 py-6">
               <h2 className="text-lg font-bold">3. Lien</h2>
               <p className="text-sm text-muted-foreground">Appuyez sur le lien ci-dessous.</p>
               <Button asChild variant="outline" className="h-11 w-full text-accent">
@@ -265,7 +266,7 @@ function Index() {
             }
 
             {/* Step 4: files */}
-            {visible.files && <div className="access-step space-y-3 py-6">
+            {!certificationOnly && visible.files && <div className="access-step space-y-3 py-6">
               <h2 className="text-lg font-bold">4. Fichiers disponibles</h2>
               <p className="text-sm text-muted-foreground">
                 Votre code reste valable pendant toute la durée de la session (20 minutes), puis il expire.
@@ -290,7 +291,7 @@ function Index() {
 
             }
 
-            {visible.warranty && <WarrantyForm />}
+            {!certificationOnly && visible.warranty && <WarrantyForm />}
           </div>
         )}
       </section>

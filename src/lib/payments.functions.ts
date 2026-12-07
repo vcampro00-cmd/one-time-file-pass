@@ -2,28 +2,41 @@ import { createServerFn } from "@tanstack/react-start";
 import type Stripe from "stripe";
 import { type StripeEnv, createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
 import { canRevealCode, generateCode, hashCode, unusedExpiresAtFrom } from "./codes";
+import {
+  IPHONE_MODEL_PRICE_LOOKUP,
+  isCertificationOnlyModel,
+  isIPhoneModel,
+  modelFromPriceLookupKey,
+  type IPhoneModel,
+} from "./iphone-model";
 
-export const CODE_PRICE_ID = "access_code_10min_eur";
+export const CODE_PRICE_ID = IPHONE_MODEL_PRICE_LOOKUP["7"];
 export const RESELLER_PRICE_ID = "access_code_reseller_eur";
-export const IPHONE8_PRICE_ID = "access_code_iphone8_eur";
+export const IPHONE8_PRICE_ID = IPHONE_MODEL_PRICE_LOOKUP["8"];
+export const SE2020_PRICE_ID = IPHONE_MODEL_PRICE_LOOKUP.se2020;
+export const IPHONE11_PRICE_ID = IPHONE_MODEL_PRICE_LOOKUP["11"];
 
 function checkEnv(env: unknown): StripeEnv {
   if (env !== "sandbox" && env !== "live") throw new Error("Environnement invalide");
   return env;
 }
 
-// Public: anyone can start buying a 10-minute code.
+// Public: anyone can start buying a 20-minute code.
 export const createCodeCheckout = createServerFn({ method: "POST" })
-  .validator((d: { returnUrl: string; environment: StripeEnv; reseller?: boolean; iphone8?: boolean }) => ({
-    returnUrl: String(d.returnUrl),
-    environment: checkEnv(d.environment),
-    reseller: d.reseller === true,
-    iphone8: d.iphone8 === true,
-  }))
+  .validator((d: { returnUrl: string; environment: StripeEnv; reseller?: boolean; model?: IPhoneModel; iphone8?: boolean }) => {
+    if (d.model !== undefined && !isIPhoneModel(d.model)) throw new Error("Modèle invalide");
+    return {
+      returnUrl: String(d.returnUrl),
+      environment: checkEnv(d.environment),
+      reseller: d.reseller === true,
+      model: d.reseller === true ? "7" as const : d.model ?? (d.iphone8 === true ? "8" as const : "7" as const),
+    };
+  })
   .handler(async ({ data }): Promise<{ clientSecret: string } | { error: string }> => {
     try {
       const stripe = createStripeClient(data.environment);
-      const prices = await stripe.prices.list({ lookup_keys: [data.reseller ? RESELLER_PRICE_ID : data.iphone8 ? IPHONE8_PRICE_ID : CODE_PRICE_ID] });
+      const lookupKey = data.reseller ? RESELLER_PRICE_ID : IPHONE_MODEL_PRICE_LOOKUP[data.model];
+      const prices = await stripe.prices.list({ lookup_keys: [lookupKey] });
       const price = prices.data[0];
       if (!price) throw new Error("Prix introuvable");
       const productId = typeof price.product === "string" ? price.product : price.product.id;
@@ -69,30 +82,39 @@ export const claimPurchasedCode = createServerFn({ method: "POST" })
     }
     if (session.payment_status === "unpaid") return { error: "Paiement non confirmé." };
 
-    // Reseller purchase: the session was paid with the reseller price.
+    // The paid line item binds the code to its exact model.
     let reseller = false;
-    let iphone8 = false;
+    let model: IPhoneModel = "7";
     try {
       const items = await stripe.checkout.sessions.listLineItems(data.sessionId, { limit: 5 });
-      reseller = items.data.some((i) => {
-        const p = i.price;
-        return p?.lookup_key === RESELLER_PRICE_ID;
-      });
-      iphone8 = items.data.some((i) => i.price?.lookup_key === IPHONE8_PRICE_ID);
+      reseller = items.data.some((i) => i.price?.lookup_key === RESELLER_PRICE_ID);
+      for (const item of items.data) {
+        const paidModel = modelFromPriceLookupKey(item.price?.lookup_key);
+        if (paidModel) model = paidModel;
+      }
     } catch {
       reseller = false;
     }
 
-    const { data: files } = await supabaseAdmin.from("files").select("id, owner_id").in("model", ["all", iphone8 ? "8" : "7"]);
-    if (!files || files.length === 0) return { error: "Aucun fichier disponible pour le moment." };
+    let files: { id: string; owner_id: string }[] = [];
+    let ownerId: string | null = null;
+    if (isCertificationOnlyModel(model)) {
+      const { data: operator, error } = await supabaseAdmin.from("download_operators").select("user_id").limit(1).maybeSingle();
+      if (error || !operator) return { error: "Service indisponible pour le moment." };
+      ownerId = operator.user_id;
+    } else {
+      const { data: matchingFiles } = await supabaseAdmin.from("files").select("id, owner_id").in("model", ["all", model]);
+      if (!matchingFiles || matchingFiles.length === 0) return { error: "Aucun fichier disponible pour le moment." };
+      files = matchingFiles;
+      ownerId = matchingFiles[0]?.owner_id ?? null;
+    }
+    if (!ownerId) return { error: "Service indisponible pour le moment." };
 
-    const firstFile = files[0];
-    if (!firstFile) return { error: "Aucun fichier disponible pour le moment." };
     const code = generateCode();
     const expiresAt = unusedExpiresAtFrom(new Date()).toISOString();
     const { data: row, error } = await supabaseAdmin
       .from("access_codes")
-      .insert({ owner_id: firstFile.owner_id, code_hash: await hashCode(code), expires_at: expiresAt, reseller, model: iphone8 ? "8" : "7" })
+      .insert({ owner_id: ownerId, code_hash: await hashCode(code), expires_at: expiresAt, reseller, model })
       .select("id")
       .single();
     if (error) return { error: "Erreur lors de la création du code." };
@@ -112,9 +134,11 @@ export const claimPurchasedCode = createServerFn({ method: "POST" })
         .from("code_purchases").select("code, expires_at, reseller").eq("session_id", data.sessionId).single();
       return again ? { code: again.code, expiresAt: again.expires_at, reseller: again.reseller } : { error: "Erreur." };
     }
-    await supabaseAdmin
-      .from("access_code_files")
-      .insert(files.map((f) => ({ code_id: row.id, file_id: f.id })));
+    if (files.length > 0) {
+      await supabaseAdmin
+        .from("access_code_files")
+        .insert(files.map((f) => ({ code_id: row.id, file_id: f.id })));
+    }
     return { code, expiresAt, reseller };
   });
 

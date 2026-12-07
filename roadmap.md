@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Add separate iPhone SE 2020 and iPhone 11 choices at 150 € each; certification only, with the owner uploading each signed IPA manually from the device row. Twenty tests passed; two complete test-card purchases, model-bound code redemption, zero automatic files, signed profiles HTTP 200, reload and desktop/mobile presentation verified. Test rows removed; no physical-iPhone installation or publishing performed.
+
 - [x] Renew website presentation and shared logo/favicon in black and fluorescent green, including print-certificate branding; desktop/mobile model selection, code entry, login, licences, reseller login and all authenticated owner sections checked with no overflow/runtime errors; 18 regression tests passed. No publishing or IPA modifications performed.
 
 - [x] Add iPhone 8/7 selection before code entry, matching payment, and HMAC-bound universal-code model persisted through certification and compatible post-install downloads; 34 tests passed, both choices/reload verified desktop/mobile, actual universal redemption → callback → manifest → virtual camera signed download 200 with warranty below verified; test device removed. No publishing or physical-iPhone installation performed.

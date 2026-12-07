@@ -19,6 +19,7 @@ export type Database = {
           code_id: string
           file_id: string
         }
+        ComputedFields: never
         Insert: {
           code_id: string
           file_id: string
@@ -55,6 +56,7 @@ export type Database = {
           reseller: boolean
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           code_hash: string
           created_at?: string
@@ -87,6 +89,7 @@ export type Database = {
           reseller: boolean
           session_id: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           code_id: string
@@ -115,6 +118,7 @@ export type Database = {
           link: boolean
           warranty: boolean
         }
+        ComputedFields: never
         Insert: {
           dns?: boolean
           files?: boolean
@@ -154,6 +158,7 @@ export type Database = {
           token: string
           udid: string
         }
+        ComputedFields: never
         Insert: {
           access_code_id?: string | null
           app_name?: string | null
@@ -219,6 +224,7 @@ export type Database = {
         Row: {
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           user_id: string
         }
@@ -237,6 +243,7 @@ export type Database = {
           size: number
           storage_path: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -261,6 +268,7 @@ export type Database = {
         Row: {
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           user_id: string
         }
@@ -276,6 +284,7 @@ export type Database = {
           reseller_id: string | null
           session_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           credits: number
@@ -308,6 +317,7 @@ export type Database = {
           token: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at: string
@@ -343,6 +353,7 @@ export type Database = {
           reseller_id: string
           token_hash: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at: string
@@ -376,6 +387,7 @@ export type Database = {
           password_hash: string | null
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           access_key_hash: string
           active?: boolean
@@ -408,6 +420,7 @@ export type Database = {
           plan: string
           session_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -447,6 +460,7 @@ export type Database = {
           owner_id: string
           revoked: boolean
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string

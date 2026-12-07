@@ -113,6 +113,13 @@
       "when": 1795636775989,
       "tag": "0015_device_universal_model",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796647896911,
+      "tag": "0016_add_se2020_iphone11_models",
+      "breakpoints": true
     }
   ]
 }
