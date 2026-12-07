@@ -88,6 +88,18 @@ function DeviceRow({ d, onChange }: { d: Row; onChange: () => void }) {
   const [busy, setBusy] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
+  async function copyUdidAndOpenKravaSign() {
+    try {
+      const copying = navigator.clipboard.writeText(d.udid);
+      // Open during the click, before awaiting clipboard permissions, to avoid popup blocking.
+      window.open("https://kravasign.com", "_blank", "noopener,noreferrer");
+      await copying;
+      toast.success("UDID copié · Collez-le dans KravaSign");
+    } catch {
+      toast.error("Impossible de copier l'UDID. Copiez-le manuellement.");
+    }
+  }
+
   async function savePhone() {
     const value = normalizeCustomerPhone(phone);
     if (value && !isValidCustomerPhone(value)) { toast.error("Numéro invalide : 8 à 15 chiffres."); return; }
@@ -169,7 +181,7 @@ function DeviceRow({ d, onChange }: { d: Row; onChange: () => void }) {
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs text-muted-foreground">UDID</span>
         <span className="break-all font-mono text-sm">{d.udid}</span>
-        <Button size="sm" variant="ghost" onClick={() => { navigator.clipboard.writeText(d.udid); toast.success("UDID copié"); }}><Copy /> Copier</Button>
+        <Button size="sm" variant="ghost" onClick={copyUdidAndOpenKravaSign}><Copy /> Copier</Button>
       </div>
       <div className="space-y-2"><label htmlFor={`phone-${d.id}`} className="text-xs text-muted-foreground">Numéro de téléphone du client</label>
       <div className="flex flex-wrap items-center gap-2">
