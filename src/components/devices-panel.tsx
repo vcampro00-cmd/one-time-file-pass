@@ -11,6 +11,7 @@ import { readIpaInfo } from "@/lib/ipa-info";
 import { RESELLER_WARRANTY_MONTHS, warrantyEnd } from "@/lib/warranty";
 import { deviceStatus, type DeviceStatus } from "@/lib/device-status";
 import { isValidCustomerPhone, normalizeCustomerPhone } from "@/lib/customer-phone";
+import { deviceIdentificationLabel } from "@/lib/device-identification";
 
 type Row = { id: string; token: string; udid: string; product: string | null; ios_version: string | null; serial: string | null; ready_at: string | null; installed_at: string | null; cancelled_at: string | null; app_name: string | null; created_at: string; reseller: boolean; reseller_id: string | null; customer_phone: string | null; resellers: { name: string } | null };
 
@@ -160,8 +161,7 @@ function DeviceRow({ d, onChange }: { d: Row; onChange: () => void }) {
         <Smartphone className="mt-1 h-5 w-5 shrink-0 text-muted-foreground" />
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold">{d.product ?? "iPhone"}</span>
-            <span className="text-xs text-muted-foreground">{d.ios_version ? `iOS ${d.ios_version}` : ""}</span>
+            <span className="break-words font-semibold" translate="no">{deviceIdentificationLabel(d.product, d.ios_version)}</span>
             <Badge variant="outline">{d.reseller ? d.resellers?.name ?? "Revendeur supprimé" : "Mon site"}</Badge>
           </div>
           <p className="text-xs text-muted-foreground">{new Date(d.created_at).toLocaleString("fr-FR")}{d.serial ? ` · Série ${d.serial}` : ""}</p>

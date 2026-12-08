@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Project rules
+- Keep Apple PRODUCT display mapping in device-identification.ts, separate from access-model rules; unknown identifiers remain visible and missing hardware data is never invented.
 - Open KravaSign synchronously in the UDID copy click handler before awaiting clipboard completion; this preserves browser popup activation without sending the UDID in the URL.
 - Keep admin sections in shared navigation and device details collapsed per row, with one source selector; this avoids repeated controls overwhelming the device list.
 - Bind purchased-code certification to its code ID and universal-code certification to its selected model using distinct expiring HMAC tokens; persist the universal selection on the device, prefer the purchased model, and require an installation signal plus an active device for compatible short-lived follow-up downloads.
