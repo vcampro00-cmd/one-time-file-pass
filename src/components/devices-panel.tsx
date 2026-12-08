@@ -11,7 +11,7 @@ import { readIpaInfo } from "@/lib/ipa-info";
 import { RESELLER_WARRANTY_MONTHS, warrantyEnd } from "@/lib/warranty";
 import { deviceStatus, type DeviceStatus } from "@/lib/device-status";
 import { isValidCustomerPhone, normalizeCustomerPhone } from "@/lib/customer-phone";
-import { deviceIdentificationLabel } from "@/lib/device-identification";
+import { deviceIdentificationLabel, identifyDevice } from "@/lib/device-identification";
 
 type Row = { id: string; token: string; udid: string; product: string | null; ios_version: string | null; serial: string | null; ready_at: string | null; installed_at: string | null; cancelled_at: string | null; app_name: string | null; created_at: string; reseller: boolean; reseller_id: string | null; customer_phone: string | null; resellers: { name: string } | null };
 
@@ -39,6 +39,14 @@ export function DevicesPanel() {
   devices.data?.forEach((d) => { if (d.reseller) sources.set(d.reseller_id ?? "unknown", d.resellers?.name ?? "Revendeur supprimé"); });
   const sourceOf = (d: Row) => (d.reseller ? d.reseller_id ?? "unknown" : "site");
   const bySource = devices.data?.filter((d) => source === "all" || sourceOf(d) === source);
+  const byModel = new Map<string, Row[]>();
+  bySource?.filter((d) => deviceStatus(d) === filter).forEach((d) => {
+    const model = identifyDevice(d.product).name;
+    const group = byModel.get(model) ?? [];
+    group.push(d);
+    byModel.set(model, group);
+  });
+  const modelGroups = [...byModel].sort(([a], [b]) => a.localeCompare(b, "fr", { numeric: true }));
   const sourceOptions = [{ value: "all", label: "Tous" }, { value: "site", label: "Mon site" }, ...[...sources].map(([value, name]) => ({ value, label: `Revendeur · ${name}` }))];
   const link = `${typeof window !== "undefined" ? window.location.origin : ""}/appareil`;
 
@@ -72,11 +80,19 @@ export function DevicesPanel() {
         </Button>)}
       </div>
       {devices.isError && <p role="alert" className="py-4 text-destructive">Impossible de charger les appareils.</p>}
-      <ul className="divide-y divide-border border-y border-border">
-        {bySource?.filter((d) => deviceStatus(d) === filter).map((d) => <DeviceRow key={d.id} d={d} onChange={() => qc.invalidateQueries({ queryKey: ["devices"] })} />)}
-        {devices.isPending && <li className="py-10 text-center text-muted-foreground">Chargement…</li>}
-        {bySource && !bySource.some((d) => deviceStatus(d) === filter) && <li className="py-12 text-center text-sm text-muted-foreground">Aucun appareil dans cette catégorie.</li>}
-      </ul>
+      <div className="space-y-6">
+        {modelGroups.map(([model, rows]) => <section key={model} aria-label={model} className="min-w-0 border-y border-border">
+          <div className="flex items-center justify-between gap-3 bg-muted/40 px-4 py-3">
+            <h2 className="font-mono text-sm font-semibold text-primary" translate="no">{model}</h2>
+            <span className="text-xs text-muted-foreground" translate="no">{rows.length} {rows.length === 1 ? "appareil" : "appareils"}</span>
+          </div>
+          <ul className="divide-y divide-border">
+            {rows.map((d) => <DeviceRow key={d.id} d={d} onChange={() => qc.invalidateQueries({ queryKey: ["devices"] })} />)}
+          </ul>
+        </section>)}
+        {devices.isPending && <p className="py-10 text-center text-muted-foreground">Chargement…</p>}
+        {bySource && modelGroups.length === 0 && <p className="py-12 text-center text-sm text-muted-foreground">Aucun appareil dans cette catégorie.</p>}
+      </div>
     </section>
   );
 }
