@@ -92,7 +92,7 @@ function DeviceRow({ d, onChange }: { d: Row; onChange: () => void }) {
     try {
       const copying = navigator.clipboard.writeText(d.udid);
       // Open during the click, before awaiting clipboard permissions, to avoid popup blocking.
-      window.open("https://kravasign.com", "_blank", "noopener,noreferrer");
+      window.open("https://www.kravasign.com/check-order", "_blank", "noopener,noreferrer");
       await copying;
       toast.success("UDID copié · Collez-le dans KravaSign");
     } catch {

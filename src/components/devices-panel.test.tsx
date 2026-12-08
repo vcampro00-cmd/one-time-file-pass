@@ -35,7 +35,7 @@ describe("UDID copy button", () => {
     openDevice();
     fireEvent.click(screen.getByRole("button", { name: /^Copier$/ }));
     expect(writeText).toHaveBeenCalledWith("test-udid-123");
-    expect(open).toHaveBeenCalledWith("https://kravasign.com", "_blank", "noopener,noreferrer");
+    expect(open).toHaveBeenCalledWith("https://www.kravasign.com/check-order", "_blank", "noopener,noreferrer");
     expect(toast.success).not.toHaveBeenCalled();
     finishCopy();
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
