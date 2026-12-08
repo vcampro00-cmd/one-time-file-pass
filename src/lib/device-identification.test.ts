@@ -1,7 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { identifyDevice } from "./device-identification";
+import { identifyDevice, iosVersionLabel } from "./device-identification";
 
 describe("Apple device identification", () => {
+  it.each([
+    ["22D63", "IOS 18.3"],
+    ["19H422", "IOS 15.8.8"],
+    ["19H411", "IOS 15.8.7"],
+    ["22F76", "IOS 18.5"],
+    ["22G90", "IOS 18.6.1"],
+    ["22B82", "IOS 18.1 RC"],
+    ["22C152", "IOS 18.2"],
+  ])("resolves reported build %s to its verified public version", (build, label) => {
+    expect(iosVersionLabel(build)).toBe(label);
+  });
+
+  it("keeps a public iOS version unchanged", () => {
+    expect(iosVersionLabel("15.8.7")).toBe("IOS 15.8.7");
+  });
+
+  it("labels unknown builds explicitly without guessing a version", () => {
+    expect(iosVersionLabel("99Z123")).toBe("IOS · BUILD 99Z123");
+    expect(iosVersionLabel(null)).toBeNull();
+  });
   it.each([
     ["iPhone9,1", "IPHONE 7", "9.1"],
     ["iPhone9,3", "IPHONE 7", "9.3"],

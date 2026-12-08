@@ -1,3 +1,5 @@
+import { IOS_BUILD_VERSIONS } from "./ios-build-versions";
+
 // Apple PRODUCT identifiers, verified against https://api.ipsw.me/v4/devices.
 // Presentation only: never use this mapping for purchased access or file eligibility.
 const names: Record<string, string> = {
@@ -25,5 +27,14 @@ export function identifyDevice(product: string | null) {
 
 export function deviceIdentificationLabel(product: string | null, iosVersion: string | null) {
   const { name, chip } = identifyDevice(product);
-  return [name, chip ? `CHIP ${chip}` : null, iosVersion?.trim() ? `IOS ${iosVersion.trim()}` : null].filter(Boolean).join(" · ");
+  return [name, chip ? `CHIP ${chip}` : null, iosVersionLabel(iosVersion)].filter(Boolean).join(" · ");
+}
+
+// Profile Service VERSION can be the build number rather than the public version.
+export function iosVersionLabel(value: string | null): string | null {
+  const raw = value?.trim();
+  if (!raw) return null;
+  if (/^\d+\.\d+(?:\.\d+)?$/.test(raw)) return `IOS ${raw}`;
+  const version = IOS_BUILD_VERSIONS[raw];
+  return version ? `IOS ${version}` : `IOS · BUILD ${raw}`;
 }
