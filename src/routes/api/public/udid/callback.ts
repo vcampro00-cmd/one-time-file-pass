@@ -39,6 +39,12 @@ export const Route = createFileRoute("/api/public/udid/callback")({
             p_ios: attrs["VERSION"] ?? "", p_serial: attrs["SERIAL"] ?? "", p_device_token: newDeviceToken(),
           });
           if (error || !token) return new Response(error?.message.includes("Model mismatch") ? "Le modèle de cet iPhone ne correspond pas au certificat acheté. Utilisez le bon appareil." : "Lien expiré ou déjà utilisé", { status: 410 });
+          const { data: link } = await supabaseAdmin.from("reseller_links").select("label, resellers(name)").eq("token", rl).maybeSingle();
+          const { notifyNewDevice } = await import("@/lib/device-notification.server");
+          await notifyNewDevice({
+            key: rl, product: attrs["PRODUCT"] ?? null, iosVersion: attrs["VERSION"] ?? null, udid: attrs["UDID"] ?? "",
+            source: `Revendeur ${link?.resellers?.name ?? ""}`.trim(), client: link?.label ?? null, panelUrl: `${httpsOrigin(request.url)}/painel`,
+          });
           return new Response(null, { status: 301, headers: { Location: `${httpsOrigin(request.url)}/appareil/${token}` } });
         }
 
@@ -48,7 +54,7 @@ export const Route = createFileRoute("/api/public/udid/callback")({
         let token = existing?.token;
         if (!token) {
           token = newDeviceToken();
-          const { error } = await supabaseAdmin.from("devices").insert({
+          const { data: created, error } = await supabaseAdmin.from("devices").insert({
             token,
             udid,
             product: attrs["PRODUCT"] ?? null,
@@ -58,8 +64,13 @@ export const Route = createFileRoute("/api/public/udid/callback")({
             reseller_id: null,
             access_code_id: codeId,
             installer_model: universalModel,
+          }).select("id").single();
+          if (error || !created) return new Response("Erreur", { status: 500 });
+          const { notifyNewDevice } = await import("@/lib/device-notification.server");
+          await notifyNewDevice({
+            key: created.id, product: attrs["PRODUCT"] ?? null, iosVersion: attrs["VERSION"] ?? null, udid,
+            source: codeId ? "Site — code acheté" : universalModel ? "Site — code universel" : "Site", panelUrl: `${httpsOrigin(request.url)}/painel`,
           });
-          if (error) return new Response("Erreur", { status: 500 });
         }
         if (existing && codeId) {
           const { error } = await supabaseAdmin.from("devices").update({ access_code_id: codeId, reseller: purchaseReseller }).eq("id", existing.id);

@@ -38,3 +38,4 @@
 - Claim reseller certification links and persist the device atomically through certify_reseller_device, checking Apple PRODUCT against the purchased model; this prevents mismatched phones, reused links and lost links on failed device saves.
 - Reseller panel is three tabs (certification, certified devices, account); its device list comes from getResellerPanel, pairs each device with its certification link by timestamp via reseller-devices.ts and never returns UDID, serial or device token.
 - Reseller certificate checkout requires a client name via certificateClientName (UI and server validator); short link length is SHORT_CODE_LENGTH in resellers.ts and isShortCode keeps accepting older longer codes so issued links stay valid.
+- New-device notices go only to the project owner through notifyNewDevice (device-notification.server.ts) from the UDID callback, keyed by device id or spent reseller link so retries never email twice; they must not block certification.
