@@ -12,6 +12,7 @@ const names: Record<string, string> = {
   "iPhone11,2": "IPHONE XS", "iPhone11,4": "IPHONE XS MAX", "iPhone11,6": "IPHONE XS MAX",
   "iPhone11,8": "IPHONE XR", "iPhone12,1": "IPHONE 11",
   "iPhone12,3": "IPHONE 11 PRO", "iPhone12,5": "IPHONE 11 PRO MAX", "iPhone12,8": "IPHONE SE 2020",
+  "iPhone14,6": "IPHONE SE 2022",
 };
 
 export function identifyDevice(product: string | null) {

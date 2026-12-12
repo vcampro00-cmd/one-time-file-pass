@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { toast } from "sonner";
-import { Copy, KeyRound, LogIn, LogOut, ShoppingCart, Smartphone } from "lucide-react";
+import { Copy, KeyRound, LogIn, LogOut, ShieldCheck, ShoppingCart, Smartphone, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +16,8 @@ import { claimResellerCertificate, claimResellerCredits, changeResellerPassword,
 import { isLinkUsable } from "@/lib/resellers";
 import { RESELLER_CERTIFICATE_MODELS, RESELLER_CERTIFICATES, isResellerCertificateModel, type ResellerCertificateModel } from "@/lib/reseller-certificates";
 import { resellerWarrantyEnd } from "@/lib/warranty";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { deviceIdentificationLabel } from "@/lib/device-identification";
 
 export const Route = createFileRoute("/revendeur")({
   staticData: { sitemap: false },
@@ -143,12 +145,19 @@ function Panel({ session, onLogout }: { session: string; onLogout: () => void })
         <Button size="sm" variant="ghost" onClick={async () => { await logout({ data: { session } }).catch(() => {}); onLogout(); }}><LogOut /> Déconnexion</Button>
       </header>
 
+      <Tabs defaultValue="certification" className="space-y-6">
+        <TabsList className="grid h-auto w-full grid-cols-3">
+          <TabsTrigger value="certification" className="h-auto gap-1.5 whitespace-normal py-2"><Smartphone className="size-4 shrink-0" /> Certification</TabsTrigger>
+          <TabsTrigger value="appareils" className="h-auto gap-1.5 whitespace-normal py-2"><ShieldCheck className="size-4 shrink-0" /> Appareils certifiés</TabsTrigger>
+          <TabsTrigger value="compte" className="h-auto gap-1.5 whitespace-normal py-2"><UserRound className="size-4 shrink-0" /> Mon compte</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="certification" className="space-y-8">
       <BuyCertificate session={key} />
       {pendingPurchase && <section className="access-step space-y-3 p-4">
         <p className="text-sm">{claimBusy ? "Confirmation du paiement…" : "Votre confirmation reste disponible. Réessayez sans payer à nouveau."}</p>
         <Button variant="outline" disabled={claimBusy} onClick={() => recoverPurchase(pendingPurchase)}>Vérifier mon paiement</Button>
       </section>}
-      <ChangePassword session={key} />
 
       <section className="access-step space-y-4 py-6">
         <h2 className="flex items-center gap-2 font-semibold"><Smartphone className="size-5" /> Lien de certification</h2>
@@ -164,8 +173,8 @@ function Panel({ session, onLogout }: { session: string; onLogout: () => void })
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-semibold">Historique</h2>
-        {p.links.length === 0 && <p className="text-sm text-muted-foreground">Aucun appareil pour l'instant.</p>}
+        <h2 className="font-semibold">Historique des liens</h2>
+        {p.links.length === 0 && <p className="text-sm text-muted-foreground">Aucun lien pour l'instant.</p>}
         <ul className="divide-y divide-border">
           {p.links.map((l) => {
             const end = resellerWarrantyEnd(l.used_at);
@@ -190,6 +199,45 @@ function Panel({ session, onLogout }: { session: string; onLogout: () => void })
           })}
         </ul>
       </section>
+        </TabsContent>
+
+        <TabsContent value="appareils" className="space-y-3">
+          <h2 className="flex items-center gap-2 font-semibold"><ShieldCheck className="size-5" /> Appareils certifiés <span className="font-mono text-sm text-muted-foreground">({p.devices.length})</span></h2>
+          {p.devices.length === 0 && <p className="text-sm text-muted-foreground">Aucun appareil certifié pour l'instant.</p>}
+          <ul className="divide-y divide-border">
+            {p.devices.map((d) => {
+              const end = resellerWarrantyEnd(d.certified_at);
+              const expired = end !== null && end.getTime() <= Date.now();
+              return (
+                <li key={d.id} className="space-y-1 py-3 text-sm">
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+                    <p className="min-w-0 font-mono font-semibold break-words">{deviceIdentificationLabel(d.product, d.ios_version)}</p>
+                    <Badge variant={d.cancelled ? "outline" : "default"} className="shrink-0">{d.cancelled ? "Annulé" : "Certifié"}</Badge>
+                  </div>
+                  {d.label && <p>{d.label}</p>}
+                  <p className={`font-mono text-xs ${expired ? "text-destructive" : "text-muted-foreground"}`}>
+                    {end ? <>
+                      <span>Certifié le {new Date(d.certified_at ?? "").toLocaleDateString("fr-FR")}</span>
+                      <span className="mx-2">·</span>
+                      <span>Garantie jusqu'au {end.toLocaleDateString("fr-FR")}</span>
+                      {expired && <span className="ml-2 font-bold">EXPIRÉE</span>}
+                    </> : <span>Enregistré le {new Date(d.registered_at).toLocaleDateString("fr-FR")}</span>}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </TabsContent>
+
+        <TabsContent value="compte" className="space-y-6">
+          <section className="space-y-1 rounded-lg border border-border p-5">
+            <h2 className="flex items-center gap-2 font-semibold"><UserRound className="size-5" /> Mon compte</h2>
+            <p className="text-sm text-muted-foreground">Revendeur</p>
+            <p className="font-semibold">{p.name}</p>
+          </section>
+          <ChangePassword session={key} />
+        </TabsContent>
+      </Tabs>
     </main>
   );
 }
@@ -232,7 +280,6 @@ function BuyCertificate({ session }: { session: string }) {
 
 function ChangePassword({ session }: { session: string }) {
   const change = useServerFn(changeResellerPassword);
-  const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [busy, setBusy] = useState(false);
@@ -243,18 +290,14 @@ function ChangePassword({ session }: { session: string }) {
     setBusy(false);
     if (!r.ok) { toast.error(r.error); return; }
     toast.success("Mot de passe modifié");
-    setCurrent(""); setNext(""); setOpen(false);
+    setCurrent(""); setNext("");
   }
-  if (!open) return <Button variant="outline" size="sm" onClick={() => setOpen(true)}><KeyRound /> Changer mon mot de passe</Button>;
   return (
     <form onSubmit={submit} className="space-y-2 rounded-lg border border-border p-5">
       <h2 className="flex items-center gap-2 font-semibold"><KeyRound className="size-5" /> Changer mon mot de passe</h2>
       <Input type="password" autoComplete="current-password" placeholder="Mot de passe actuel" value={current} onChange={(e) => setCurrent(e.target.value)} />
       <Input type="password" autoComplete="new-password" placeholder="Nouveau mot de passe" value={next} onChange={(e) => setNext(e.target.value)} />
-      <div className="flex gap-2">
-        <Button type="submit" variant="brand" disabled={busy || !current || !next}>Enregistrer</Button>
-        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Annuler</Button>
-      </div>
+      <Button type="submit" variant="brand" disabled={busy || !current || !next}>Enregistrer</Button>
     </form>
   );
 }

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { isResellerCertificateModel, RESELLER_CERTIFICATES, type ResellerCertificateModel } from "@/lib/reseller-certificates";
+import { certifiedResellerDevices } from "@/lib/reseller-devices";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { creditsWithBonus, isHex32, normalizeUsername, randomHex, sessionExpiry, sha256Hex, verifyPassword } from "@/lib/resellers";
 
@@ -55,7 +56,13 @@ export const getResellerPanel = createServerFn({ method: "POST" })
       .eq("reseller_id", r.id)
       .order("created_at", { ascending: false })
       .limit(30);
-    return { name: r.name, links: links ?? [] };
+    const db = await admin();
+    const [{ data: devices }, { data: used }] = await Promise.all([
+      db.from("devices").select("id, product, ios_version, created_at, cancelled_at").eq("reseller_id", r.id).order("created_at", { ascending: false }).limit(300),
+      db.from("reseller_links").select("used_at, label").eq("reseller_id", r.id).not("used_at", "is", null).order("used_at", { ascending: false }).limit(1000),
+    ]);
+    // UDID, serial and device token stay with the owner.
+    return { name: r.name, links: links ?? [], devices: certifiedResellerDevices(devices ?? [], used ?? []) };
   });
 
 // Legacy credit issuance and new credit purchases are disabled; balances remain for owner settlement.

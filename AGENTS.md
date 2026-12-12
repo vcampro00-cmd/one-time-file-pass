@@ -36,3 +36,4 @@
 - Reseller panels live at /revendeur behind owner-created username + PBKDF2 password with hashed 30-day session tokens (no auth accounts, signup stays closed); new certificates use a separate reseller model/price catalog and verified Stripe fulfillment with one link per paid session/environment; legacy balances stay for owner settlement, so direct-customer prices and old records remain intact.
 
 - Claim reseller certification links and persist the device atomically through certify_reseller_device, checking Apple PRODUCT against the purchased model; this prevents mismatched phones, reused links and lost links on failed device saves.
+- Reseller panel is three tabs (certification, certified devices, account); its device list comes from getResellerPanel, pairs each device with its certification link by timestamp via reseller-devices.ts and never returns UDID, serial or device token.
