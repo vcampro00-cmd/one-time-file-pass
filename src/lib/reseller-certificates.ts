@@ -17,3 +17,8 @@ export function matchesCertificatePayment(model: ResellerCertificateModel, items
   const spec = RESELLER_CERTIFICATES[model];
   return items.length === 1 && item?.quantity === 1 && item.price?.lookup_key === spec.priceId && item.price.unit_amount === spec.euros * 100 && item.price.currency === "eur";
 }
+// The client name is mandatory before a certificate can be paid.
+export function certificateClientName(value: unknown): string | null {
+  const name = typeof value === "string" ? value.trim().replace(/\s+/g, " ").slice(0, 80) : "";
+  return name.length >= 2 ? name : null;
+}

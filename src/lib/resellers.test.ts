@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLinkUsable, linkExpiry } from "./resellers";
+import { isLinkUsable, isShortCode as isShort, linkExpiry, shortCode as makeShort } from "./resellers";
 
 describe("reseller links", () => {
   const now = Date.parse("2026-11-08T00:00:00Z");
@@ -30,4 +30,17 @@ d2("reseller credit promo", () => {
   i2("3 paid gives 4 credits", () => e2(cwb(3)).toBe(4));
   i2("2 paid gives 2 credits", () => e2(cwb(2)).toBe(2));
   i2("6 paid gives 8 credits", () => e2(cwb(6)).toBe(8));
+});
+
+describe("certification short links", () => {
+  it("creates four-character codes without confusing characters", () => {
+    for (let i = 0; i < 50; i++) expect(makeShort()).toMatch(/^[A-HJ-NP-Z2-9]{4}$/);
+  });
+  it("still opens six-character links issued before the change", () => {
+    expect(isShort("AB2K")).toBe(true);
+    expect(isShort("ZR5DU9")).toBe(true);
+    expect(isShort("AB2")).toBe(false);
+    expect(isShort("AB2K9")).toBe(false);
+    expect(isShort("AB0K")).toBe(false);
+  });
 });

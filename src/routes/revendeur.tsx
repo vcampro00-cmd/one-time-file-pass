@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { getStripe, getStripeEnvironment } from "@/lib/stripe";
 import { claimResellerCertificate, claimResellerCredits, changeResellerPassword, createResellerCertificateCheckout, getResellerPanel, resellerLogin, resellerLogout } from "@/lib/resellers.functions";
 import { isLinkUsable } from "@/lib/resellers";
-import { RESELLER_CERTIFICATE_MODELS, RESELLER_CERTIFICATES, isResellerCertificateModel, type ResellerCertificateModel } from "@/lib/reseller-certificates";
+import { RESELLER_CERTIFICATE_MODELS, RESELLER_CERTIFICATES, certificateClientName, isResellerCertificateModel, type ResellerCertificateModel } from "@/lib/reseller-certificates";
 import { resellerWarrantyEnd } from "@/lib/warranty";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { deviceIdentificationLabel } from "@/lib/device-identification";
@@ -91,6 +91,8 @@ function Panel({ session, onLogout }: { session: string; onLogout: () => void })
   const [current, setCurrent] = useState<string | null>(null);
   const [qr, setQr] = useState<string | null>(null);
   const urlOf = (code: string) => `${window.location.origin}/c/${code}`;
+  // Shown without https:// so it is shorter to type; Safari adds it.
+  const typedUrlOf = (code: string) => `${window.location.host}/c/${code}`;
 
   useEffect(() => {
     if (!current) { setQr(null); return; }
@@ -166,7 +168,7 @@ function Panel({ session, onLogout }: { session: string; onLogout: () => void })
           <div className="space-y-3 pt-2 text-center">
             {qr && <img src={qr} alt="QR code de certification" className="mx-auto rounded-md bg-foreground p-2" width={240} height={240} />}
             <p className="text-sm text-muted-foreground">Scannez avec l'appareil photo de l'iPhone ou envoyez le lien.</p>
-            <p className="select-all break-all rounded-md border border-border bg-muted/40 px-3 py-2 font-mono text-sm">{urlOf(current)}</p>
+            <p className="select-all break-all rounded-md border border-border bg-muted/40 px-3 py-2 font-mono text-lg font-semibold">{typedUrlOf(current)}</p>
             <Button variant="outline" onClick={() => { navigator.clipboard.writeText(urlOf(current)); toast.success("Lien copié"); }}><Copy /> Copier le lien</Button>
           </div>
         )}
@@ -249,6 +251,7 @@ function BuyCertificate({ session }: { session: string }) {
   const [error, setError] = useState<string | null>(null);
   const start = useServerFn(createResellerCertificateCheckout);
   const spec = RESELLER_CERTIFICATES[model];
+  const clientName = certificateClientName(label);
   const fetchClientSecret = async () => {
     if (!purchase) throw new Error("Choisissez un modèle");
     const r = await start({ data: { session, model: purchase.model, label: purchase.label, environment: getStripeEnvironment(), returnUrl: `${window.location.origin}/revendeur?certificate_session={CHECKOUT_SESSION_ID}` } });
@@ -264,8 +267,11 @@ function BuyCertificate({ session }: { session: string }) {
           <span>{RESELLER_CERTIFICATES[m].label}</span><span className="font-mono">{RESELLER_CERTIFICATES[m].euros} €</span>
         </Button>)}
       </div>
-      <Input value={label} onChange={e => setLabel(e.target.value)} placeholder="Nom du client (facultatif)" maxLength={80} />
-      <Button variant="brand" className="h-auto w-full whitespace-normal py-3" onClick={() => { setError(null); setPurchase({ model, label }); }}><ShoppingCart /><T text={`Payer le certificat — ${spec.label} · ${spec.euros} €`} /></Button>
+      <div className="space-y-1">
+        <Input value={label} onChange={e => setLabel(e.target.value)} placeholder="Nom du client (obligatoire)" aria-label="Nom du client" required aria-invalid={!clientName} maxLength={80} />
+        {!clientName && <p className="text-xs text-muted-foreground">Indiquez le nom du client pour continuer.</p>}
+      </div>
+      <Button variant="brand" className="h-auto w-full whitespace-normal py-3" disabled={!clientName} onClick={() => { if (!clientName) return; setError(null); setPurchase({ model, label: clientName }); }}><ShoppingCart /><T text={`Payer le certificat — ${spec.label} · ${spec.euros} €`} /></Button>
       {import.meta.env["VITE_PAYMENTS_CLIENT_TOKEN"]?.startsWith("pk_test_") && <p className="text-xs text-muted-foreground">Mode test — aucun paiement réel dans l’aperçu.</p>}
       <Dialog open={purchase !== null} onOpenChange={open => { if (!open) setPurchase(null); }}>
         <DialogContent className="max-h-[90vh] w-[calc(100vw-1rem)] max-w-lg overflow-x-hidden overflow-y-auto p-3 sm:p-6">

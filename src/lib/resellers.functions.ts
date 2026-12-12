@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { isResellerCertificateModel, RESELLER_CERTIFICATES, type ResellerCertificateModel } from "@/lib/reseller-certificates";
+import { certificateClientName, isResellerCertificateModel, RESELLER_CERTIFICATES, type ResellerCertificateModel } from "@/lib/reseller-certificates";
 import { certifiedResellerDevices } from "@/lib/reseller-devices";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { creditsWithBonus, isHex32, normalizeUsername, randomHex, sessionExpiry, sha256Hex, verifyPassword } from "@/lib/resellers";
@@ -82,7 +82,9 @@ export const createResellerCertificateCheckout = createServerFn({ method: "POST"
     if (input?.environment !== "sandbox" && input?.environment !== "live") throw new Error("Environnement invalide");
     const url = new URL(String(input.returnUrl));
     if (!(["vcamproinstaller.com", "www.vcamproinstaller.com", "one-time-file-pass.lovable.app", "localhost"].includes(url.hostname) || url.hostname.endsWith(".lovable.app")) || url.pathname !== "/revendeur" || (url.protocol !== "https:" && url.hostname !== "localhost")) throw new Error("Adresse invalide");
-    return { ...sessionInput(input), model: input.model, label: String(input.label ?? "").trim().slice(0, 80), returnUrl: url.toString().replace("%7BCHECKOUT_SESSION_ID%7D", "{CHECKOUT_SESSION_ID}"), environment: input.environment };
+    const label = certificateClientName(input.label);
+    if (!label) throw new Error("Nom du client obligatoire");
+    return { ...sessionInput(input), model: input.model, label, returnUrl: url.toString().replace("%7BCHECKOUT_SESSION_ID%7D", "{CHECKOUT_SESSION_ID}"), environment: input.environment };
   })
   .handler(async ({ data }): Promise<{ clientSecret: string } | { error: string }> => {
     const r = await resellerFromSession(data.session);

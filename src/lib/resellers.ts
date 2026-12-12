@@ -45,12 +45,14 @@ export const isHex32 = (s: unknown): s is string => typeof s === "string" && /^[
 
 // Short public code for certification links (easy to type by hand). No 0/O/1/I/L to avoid confusion.
 const SHORT_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-export function shortCode(length = 6): string {
+// Four characters keep the link quick to type; links live 24 h and work once.
+export const SHORT_CODE_LENGTH = 4;
+export function shortCode(length = SHORT_CODE_LENGTH): string {
   const a = new Uint8Array(length);
   crypto.getRandomValues(a);
   return Array.from(a, (b) => SHORT_CODE_ALPHABET[b % SHORT_CODE_ALPHABET.length]).join("");
 }
-export const isShortCode = (s: unknown): s is string => typeof s === "string" && /^[A-HJ-NP-Z2-9]{6}$/.test(s);
+export const isShortCode = (s: unknown): s is string => typeof s === "string" && /^[A-HJ-NP-Z2-9]{4}(?:[A-HJ-NP-Z2-9]{2})?$/.test(s);
 
 export function linkExpiry(now = Date.now()): Date {
   return new Date(now + RESELLER_LINK_TTL_HOURS * 3600_000);
