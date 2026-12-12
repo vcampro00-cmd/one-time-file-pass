@@ -120,6 +120,13 @@
       "when": 1796647896911,
       "tag": "0016_add_se2020_iphone11_models",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797111716338,
+      "tag": "0017_reseller_per_device_certificates",
+      "breakpoints": true
     }
   ]
 }

@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { toast } from "sonner";
-import { Copy, KeyRound, LogIn, LogOut, Plus, ShoppingCart, Smartphone } from "lucide-react";
+import { Copy, KeyRound, LogIn, LogOut, ShoppingCart, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -12,8 +12,9 @@ import { BrandLogo } from "@/components/brand-logo";
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getStripe, getStripeEnvironment } from "@/lib/stripe";
-import { claimResellerCredits, changeResellerPassword, createResellerCreditCheckout, MAX_CREDITS_PER_PURCHASE, createResellerLink, getResellerPanel, resellerLogin, resellerLogout } from "@/lib/resellers.functions";
-import { creditsWithBonus, isLinkUsable, RESELLER_CREDIT_PRICE_EUR } from "@/lib/resellers";
+import { claimResellerCertificate, claimResellerCredits, changeResellerPassword, createResellerCertificateCheckout, getResellerPanel, resellerLogin, resellerLogout } from "@/lib/resellers.functions";
+import { isLinkUsable } from "@/lib/resellers";
+import { RESELLER_CERTIFICATE_MODELS, RESELLER_CERTIFICATES, isResellerCertificateModel, type ResellerCertificateModel } from "@/lib/reseller-certificates";
 import { resellerWarrantyEnd } from "@/lib/warranty";
 
 export const Route = createFileRoute("/revendeur")({
@@ -84,10 +85,7 @@ function Panel({ session, onLogout }: { session: string; onLogout: () => void })
   const logout = useServerFn(resellerLogout);
   const qc = useQueryClient();
   const load = useServerFn(getResellerPanel);
-  const create = useServerFn(createResellerLink);
   const panel = useQuery({ queryKey: ["reseller", key], queryFn: () => load({ data: { session: key } }), refetchInterval: 15000 });
-  const [label, setLabel] = useState("");
-  const [busy, setBusy] = useState(false);
   const [current, setCurrent] = useState<string | null>(null);
   const [qr, setQr] = useState<string | null>(null);
   const urlOf = (code: string) => `${window.location.origin}/c/${code}`;
@@ -97,26 +95,37 @@ function Panel({ session, onLogout }: { session: string; onLogout: () => void })
     QRCode.toDataURL(urlOf(current), { width: 320, margin: 2 }).then(setQr);
   }, [current]);
 
-  async function newDevice() {
-    setBusy(true);
-    const res = await create({ data: { session: key, label } });
-    setBusy(false);
-    if (!res.ok) { toast.error(res.error); return; }
-    setCurrent(res.short_code);
-    setLabel("");
-    qc.invalidateQueries({ queryKey: ["reseller", key] });
-  }
-
-  const claim = useServerFn(claimResellerCredits);
-  useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get("credits_session");
-    if (!id) return;
-    window.history.replaceState(null, "", "/revendeur");
-    claim({ data: { session: key, checkoutId: id, environment: getStripeEnvironment() } }).then((r) => {
-      if (!r.ok) toast.error(r.error);
-      else if (r.added > 0) toast.success(`${r.added} crédit${r.added > 1 ? "s" : ""} ajouté${r.added > 1 ? "s" : ""}`);
+  const claim = useServerFn(claimResellerCertificate);
+  const legacyClaim = useServerFn(claimResellerCredits);
+  const [pendingPurchase, setPendingPurchase] = useState<string | null>(null);
+  const [claimBusy, setClaimBusy] = useState(false);
+  async function recoverPurchase(id: string) {
+    setClaimBusy(true);
+    try {
+      const r = await claim({ data: { session: key, checkoutId: id, environment: getStripeEnvironment() } });
+      if (!r.ok) { toast.error(r.error); return; }
+      setCurrent(r.short_code);
+      setPendingPurchase(null);
+      const url = new URL(window.location.href);
+      url.searchParams.delete("certificate_session");
+      window.history.replaceState(null, "", url.pathname + url.search);
+      toast.success("Paiement confirmé — lien de certification disponible");
       qc.invalidateQueries({ queryKey: ["reseller", key] });
-    });
+    } catch { toast.error("Confirmation indisponible. Réessayez sans payer à nouveau."); }
+    finally { setClaimBusy(false); }
+  }
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get("certificate_session");
+    if (id) { setPendingPurchase(id); void recoverPurchase(id); }
+    const legacy = params.get("credits_session");
+    if (legacy) legacyClaim({ data: { session: key, checkoutId: legacy, environment: getStripeEnvironment() } }).then(r => {
+      if (!r.ok) { toast.error(r.error); return; }
+      const url = new URL(window.location.href);
+      url.searchParams.delete("credits_session");
+      window.history.replaceState(null, "", url.pathname + url.search);
+      toast.success("Ancien achat enregistré. Contactez le responsable pour le règlement du solde.");
+    }).catch(() => toast.error("Confirmation indisponible. Rechargez pour réessayer."));
   }, []);
 
   if (panel.isLoading) return <main className="p-10 text-center text-muted-foreground">Chargement…</main>;
@@ -132,22 +141,18 @@ function Panel({ session, onLogout }: { session: string; onLogout: () => void })
           <h1 className="text-2xl font-bold">{p.name}</h1>
         </div>
         <Button size="sm" variant="ghost" onClick={async () => { await logout({ data: { session } }).catch(() => {}); onLogout(); }}><LogOut /> Déconnexion</Button>
-        <div className="rounded-md border border-primary/40 px-4 py-2 text-center">
-          <p className="font-mono text-3xl font-bold text-primary"><T text={String(p.credits)} /></p>
-          <p className="text-xs text-muted-foreground"><T text={p.credits > 1 ? "crédits" : "crédit"} /></p>
-        </div>
       </header>
 
-      <BuyCredits session={key} />
+      <BuyCertificate session={key} />
+      {pendingPurchase && <section className="access-step space-y-3 p-4">
+        <p className="text-sm">{claimBusy ? "Confirmation du paiement…" : "Votre confirmation reste disponible. Réessayez sans payer à nouveau."}</p>
+        <Button variant="outline" disabled={claimBusy} onClick={() => recoverPurchase(pendingPurchase)}>Vérifier mon paiement</Button>
+      </section>}
       <ChangePassword session={key} />
 
       <section className="access-step space-y-4 py-6">
-        <h2 className="flex items-center gap-2 font-semibold"><Smartphone className="size-5" /> Nouvel appareil</h2>
-        <p className="text-sm text-muted-foreground">Chaque appareil utilise 1 crédit. Le lien est valable 24 h pour un seul iPhone, garantie 5 mois.</p>
-        <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Nom du client (facultatif)" maxLength={80} />
-        <Button variant="brand" className="w-full" disabled={busy || p.credits < 1} onClick={newDevice}>
-          <Plus /> <T text={p.credits < 1 ? "Crédits insuffisants" : busy ? "Création…" : "Certifier un appareil (1 crédit)"} />
-        </Button>
+        <h2 className="flex items-center gap-2 font-semibold"><Smartphone className="size-5" /> Lien de certification</h2>
+        <p className="text-sm text-muted-foreground">Après paiement confirmé, le lien et le QR sont disponibles pour un seul iPhone du modèle choisi, pendant 24 h. Garantie 5 mois à partir de la certification.</p>
         {current && (
           <div className="space-y-3 pt-2 text-center">
             {qr && <img src={qr} alt="QR code de certification" className="mx-auto rounded-md bg-foreground p-2" width={240} height={240} />}
@@ -169,6 +174,7 @@ function Panel({ session, onLogout }: { session: string; onLogout: () => void })
             <li key={l.token} className="flex flex-wrap items-center gap-2 py-2 text-sm">
               <span className="font-mono text-xs text-muted-foreground">{new Date(l.created_at).toLocaleString("fr-FR")}</span>
               <span>{l.label || "—"}</span>
+              {isResellerCertificateModel(l.model) && <span className="font-semibold">{RESELLER_CERTIFICATES[l.model].label}</span>}
               <Badge variant={l.used_at ? "default" : "outline"} className="ml-auto">{l.used_at ? "Certifié" : isLinkUsable(l) ? "En attente" : "Expiré"}</Badge>
               {isLinkUsable(l) && <Button size="sm" variant="ghost" onClick={() => setCurrent(l.short_code)}>QR</Button>}
               {end && (
@@ -188,42 +194,36 @@ function Panel({ session, onLogout }: { session: string; onLogout: () => void })
   );
 }
 
-function BuyCredits({ session }: { session: string }) {
-  const [qty, setQty] = useState(3);
-  const [qtyText, setQtyText] = useState("3");
-  const [open, setOpen] = useState(false);
-  const start = useServerFn(createResellerCreditCheckout);
+function BuyCertificate({ session }: { session: string }) {
+  const [model, setModel] = useState<ResellerCertificateModel>("7");
+  const [label, setLabel] = useState("");
+  const [purchase, setPurchase] = useState<{ model: ResellerCertificateModel; label: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const start = useServerFn(createResellerCertificateCheckout);
+  const spec = RESELLER_CERTIFICATES[model];
   const fetchClientSecret = async () => {
-    const r = await start({ data: { session, quantity: qty, environment: getStripeEnvironment(), returnUrl: `${window.location.origin}/revendeur?credits_session={CHECKOUT_SESSION_ID}` } });
-    if ("error" in r) throw new Error(r.error);
+    if (!purchase) throw new Error("Choisissez un modèle");
+    const r = await start({ data: { session, model: purchase.model, label: purchase.label, environment: getStripeEnvironment(), returnUrl: `${window.location.origin}/revendeur?certificate_session={CHECKOUT_SESSION_ID}` } });
+    if ("error" in r) { setError(r.error); throw new Error(r.error); }
     return r.clientSecret;
   };
   return (
-    <section className="space-y-3 rounded-lg border border-border p-5">
-      <h2 className="flex items-center gap-2 font-semibold"><ShoppingCart className="size-5" /> Acheter des crédits</h2>
-      <p className="rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-sm font-semibold text-primary">PROMO : 4 crédits pour le prix de 3 !</p>
-      <p className="text-sm text-muted-foreground">{`${RESELLER_CREDIT_PRICE_EUR} € par crédit.`} Pour 3 crédits payés, 1 offert. Ajoutés dès le paiement confirmé.</p>
-      <div className="flex gap-2">
-        <Button type="button" variant="outline" aria-label="Moins" onClick={() => { const n = Math.max(1, qty - 1); setQty(n); setQtyText(String(n)); }}>−</Button>
-        <Input inputMode="numeric" pattern="[0-9]*" aria-label="Nombre de crédits" className="w-16 text-center" value={qtyText}
-          onChange={(e) => {
-            const t = e.target.value.replace(/\D/g, "").slice(0, 2);
-            setQtyText(t);
-            const n = Number(t);
-            if (n >= 1) setQty(Math.min(MAX_CREDITS_PER_PURCHASE, n));
-          }}
-          onBlur={() => setQtyText(String(qty))} />
-        <Button type="button" variant="outline" aria-label="Plus" onClick={() => { const n = Math.min(MAX_CREDITS_PER_PURCHASE, qty + 1); setQty(n); setQtyText(String(n)); }}>+</Button>
-        <Button variant="brand" className="flex-1" onClick={() => setOpen(true)}><ShoppingCart /> <T text={`Payer ${qty} — recevoir ${creditsWithBonus(qty)} crédit${creditsWithBonus(qty) > 1 ? "s" : ""} · ${qty * RESELLER_CREDIT_PRICE_EUR} €`} /></Button>
+    <section className="space-y-4 rounded-lg border border-border p-5">
+      <h2 className="flex items-center gap-2 font-semibold"><ShoppingCart className="size-5" /> Certifier un appareil</h2>
+      <p className="text-sm text-muted-foreground">Choisissez le modèle et payez son certificat. Le lien et le QR sont créés uniquement après confirmation du paiement. Aucun crédit à acheter.</p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Modèle de l’iPhone">
+        {RESELLER_CERTIFICATE_MODELS.map(m => <Button key={m} type="button" variant={model === m ? "brand" : "outline"} aria-pressed={model === m} className="h-auto flex-col py-3" onClick={() => setModel(m)}>
+          <span>{RESELLER_CERTIFICATES[m].label}</span><span className="font-mono">{RESELLER_CERTIFICATES[m].euros} €</span>
+        </Button>)}
       </div>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Input value={label} onChange={e => setLabel(e.target.value)} placeholder="Nom du client (facultatif)" maxLength={80} />
+      <Button variant="brand" className="h-auto w-full whitespace-normal py-3" onClick={() => { setError(null); setPurchase({ model, label }); }}><ShoppingCart /><T text={`Payer le certificat — ${spec.label} · ${spec.euros} €`} /></Button>
+      {import.meta.env["VITE_PAYMENTS_CLIENT_TOKEN"]?.startsWith("pk_test_") && <p className="text-xs text-muted-foreground">Mode test — aucun paiement réel dans l’aperçu.</p>}
+      <Dialog open={purchase !== null} onOpenChange={open => { if (!open) setPurchase(null); }}>
         <DialogContent className="max-h-[90vh] w-[calc(100vw-1rem)] max-w-lg overflow-x-hidden overflow-y-auto p-3 sm:p-6">
-          <DialogHeader><DialogTitle><T text={`${creditsWithBonus(qty)} crédit${creditsWithBonus(qty) > 1 ? "s" : ""} — ${qty * RESELLER_CREDIT_PRICE_EUR} €`} /></DialogTitle></DialogHeader>
-          {open && (
-            <EmbeddedCheckoutProvider stripe={getStripe()} options={{ fetchClientSecret }}>
-              <EmbeddedCheckout />
-            </EmbeddedCheckoutProvider>
-          )}
+          <DialogHeader><DialogTitle>{purchase && `Certificat ${RESELLER_CERTIFICATES[purchase.model].label} — ${RESELLER_CERTIFICATES[purchase.model].euros} €`}</DialogTitle></DialogHeader>
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {purchase && <EmbeddedCheckoutProvider stripe={getStripe()} options={{ fetchClientSecret }}><EmbeddedCheckout /></EmbeddedCheckoutProvider>}
         </DialogContent>
       </Dialog>
     </section>

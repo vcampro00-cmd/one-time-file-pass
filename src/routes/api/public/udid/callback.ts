@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { httpsOrigin, newDeviceToken, parseDeviceAttributes } from "@/lib/udid";
-import { isHex32, isLinkUsable } from "@/lib/resellers";
+import { isHex32 } from "@/lib/resellers";
 import { verifyPurchaseCertification, verifyUniversalCertification } from "@/lib/profile-token";
 
 // iOS posts device attributes here after the visitor accepts the profile; it then follows a 301.
@@ -30,15 +30,16 @@ export const Route = createFileRoute("/api/public/udid/callback")({
           purchaseReseller = purchase.reseller;
         }
 
-        // Optional one-time reseller link: marks the device as reseller (5-month warranty).
-        let resellerId: string | null = null;
+        // Claim the link and save the device together, so a failed save never spends the link.
         const rl = new URL(request.url).searchParams.get("rl");
-        if (isHex32(rl)) {
-          const { data: link } = await supabaseAdmin.from("reseller_links").select("reseller_id, expires_at, used_at").eq("token", rl).maybeSingle();
-          if (isLinkUsable(link)) {
-            const { data: claimed } = await supabaseAdmin.from("reseller_links").update({ used_at: new Date().toISOString() }).eq("token", rl).is("used_at", null).select("reseller_id").maybeSingle();
-            resellerId = claimed?.reseller_id ?? null;
-          }
+        if (rl !== null) {
+          if (!isHex32(rl)) return new Response("Lien invalide", { status: 410 });
+          const { data: token, error } = await supabaseAdmin.rpc("certify_reseller_device", {
+            p_link: rl, p_udid: attrs["UDID"] ?? "", p_product: attrs["PRODUCT"] ?? "",
+            p_ios: attrs["VERSION"] ?? "", p_serial: attrs["SERIAL"] ?? "", p_device_token: newDeviceToken(),
+          });
+          if (error || !token) return new Response(error?.message.includes("Model mismatch") ? "Le modèle de cet iPhone ne correspond pas au certificat acheté. Utilisez le bon appareil." : "Lien expiré ou déjà utilisé", { status: 410 });
+          return new Response(null, { status: 301, headers: { Location: `${httpsOrigin(request.url)}/appareil/${token}` } });
         }
 
         const udid = attrs["UDID"];
@@ -53,20 +54,18 @@ export const Route = createFileRoute("/api/public/udid/callback")({
             product: attrs["PRODUCT"] ?? null,
             ios_version: attrs["VERSION"] ?? null,
             serial: attrs["SERIAL"] ?? null,
-            reseller: !!resellerId || purchaseReseller,
-            reseller_id: resellerId,
+            reseller: purchaseReseller,
+            reseller_id: null,
             access_code_id: codeId,
             installer_model: universalModel,
           });
           if (error) return new Response("Erreur", { status: 500 });
-        } else if (resellerId && existing) {
-          await supabaseAdmin.from("devices").update({ reseller: true, reseller_id: resellerId }).eq("id", existing.id);
         }
         if (existing && codeId) {
-          const { error } = await supabaseAdmin.from("devices").update({ access_code_id: codeId, reseller: purchaseReseller || !!resellerId }).eq("id", existing.id);
+          const { error } = await supabaseAdmin.from("devices").update({ access_code_id: codeId, reseller: purchaseReseller }).eq("id", existing.id);
           if (error) return new Response("Erreur", { status: 500 });
         }
-        if (existing && universalModel && !codeId && !resellerId) {
+        if (existing && universalModel && !codeId) {
           const { error } = await supabaseAdmin.from("devices").update({ installer_model: universalModel, access_code_id: null }).eq("id", existing.id);
           if (error) return new Response("Erreur", { status: 500 });
         }

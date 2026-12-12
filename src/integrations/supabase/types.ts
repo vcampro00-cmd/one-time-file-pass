@@ -277,6 +277,52 @@ export type Database = {
         }
         Relationships: []
       }
+      reseller_certificate_purchases: {
+        Row: {
+          amount: number
+          created_at: string
+          environment: string
+          link_token: string
+          model: string
+          reseller_id: string | null
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          environment: string
+          link_token: string
+          model: string
+          reseller_id?: string | null
+          session_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          environment?: string
+          link_token?: string
+          model?: string
+          reseller_id?: string | null
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reseller_certificate_purchases_link_token_fkey"
+            columns: ["link_token"]
+            isOneToOne: false
+            referencedRelation: "reseller_links"
+            referencedColumns: ["token"]
+          },
+          {
+            foreignKeyName: "reseller_certificate_purchases_reseller_id_fkey"
+            columns: ["reseller_id"]
+            isOneToOne: false
+            referencedRelation: "resellers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reseller_credit_purchases: {
         Row: {
           created_at: string
@@ -312,6 +358,7 @@ export type Database = {
           created_at: string
           expires_at: string
           label: string | null
+          model: string | null
           reseller_id: string
           short_code: string
           token: string
@@ -322,6 +369,7 @@ export type Database = {
           created_at?: string
           expires_at: string
           label?: string | null
+          model?: string | null
           reseller_id: string
           short_code: string
           token: string
@@ -331,6 +379,7 @@ export type Database = {
           created_at?: string
           expires_at?: string
           label?: string | null
+          model?: string | null
           reseller_id?: string
           short_code?: string
           token?: string
@@ -492,6 +541,17 @@ export type Database = {
         Args: { _qty: number; _reseller: string; _session: string }
         Returns: boolean
       }
+      certify_reseller_device: {
+        Args: {
+          p_device_token: string
+          p_ios: string
+          p_link: string
+          p_product: string
+          p_serial: string
+          p_udid: string
+        }
+        Returns: string
+      }
       consume_reseller_credit: {
         Args: {
           _expires: string
@@ -521,6 +581,19 @@ export type Database = {
             }
             Returns: number
           }
+      fulfill_reseller_certificate: {
+        Args: {
+          p_amount: number
+          p_env: string
+          p_label: string
+          p_model: string
+          p_reseller: string
+          p_session: string
+          p_short_code: string
+          p_token: string
+        }
+        Returns: Json
+      }
       fulfill_vcampro_license: {
         Args: {
           p_code: string

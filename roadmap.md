@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Replace reseller credits with per-device certificates: iPhone 7 at 50 €; iPhone 8, SE 2020, X, XS, XR and 11 at 100 € each. Confirmed payment required before link/QR; legacy balances preserved for direct owner settlement. Twenty-seven tests passed; desktop/mobile model selection, real sandbox iPhone 11 payment, identical paid-return recovery, model-mismatch rejection, one-time certification and private customer confirmation verified. Test payment/link/device removed. Physical iPhone installation and production payment not tested; publish required.
+
 - [x] Fix iPhone 11 on iOS 18.5 opening the certification profile as text in Safari: all certification flows now use a real .mobileconfig URL with the exact Apple MIME type, and legacy profile URLs redirect to it. Seventeen tests passed; new URL, redirect and direct certification page verified over HTTP. Physical-iPhone installation and publishing remain unverified.
 
 - [x] Add separate iPhone SE 2020 and iPhone 11 choices at 150 € each; certification only, with the owner uploading each signed IPA manually from the device row. Twenty tests passed; two complete test-card purchases, model-bound code redemption, zero automatic files, signed profiles HTTP 200, reload and desktop/mobile presentation verified. Test rows removed; no physical-iPhone installation or publishing performed.

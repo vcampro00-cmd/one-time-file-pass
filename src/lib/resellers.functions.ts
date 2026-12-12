@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
+import { isResellerCertificateModel, RESELLER_CERTIFICATES, type ResellerCertificateModel } from "@/lib/reseller-certificates";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { creditsWithBonus, isHex32, linkExpiry, normalizeUsername, randomHex, sessionExpiry, sha256Hex, shortCode, verifyPassword } from "@/lib/resellers";
+import { creditsWithBonus, isHex32, normalizeUsername, randomHex, sessionExpiry, sha256Hex, verifyPassword } from "@/lib/resellers";
 
 async function admin() {
   return (await import("@/integrations/supabase/client.server")).supabaseAdmin;
@@ -50,50 +51,31 @@ export const getResellerPanel = createServerFn({ method: "POST" })
     if (!r) return null;
     const { data: links } = await (await admin())
       .from("reseller_links")
-      .select("token, short_code, label, expires_at, used_at, created_at")
+      .select("token, short_code, label, expires_at, used_at, created_at, model")
       .eq("reseller_id", r.id)
       .order("created_at", { ascending: false })
       .limit(30);
-    return { name: r.name, credits: r.credits, links: links ?? [] };
+    return { name: r.name, links: links ?? [] };
   });
 
-// Public: spends 1 credit atomically and returns a one-time certification link.
+// Legacy credit issuance and new credit purchases are disabled; balances remain for owner settlement.
 export const createResellerLink = createServerFn({ method: "POST" })
-  .validator((input: { session: string; label?: string }) => ({
-    ...sessionInput(input),
-    label: String(input?.label ?? "").trim().slice(0, 80),
-  }))
-  .handler(async ({ data }) => {
-    const r = await resellerFromSession(data.session);
-    if (!r) return { ok: false as const, error: "Session expirée, reconnectez-vous" };
-    const token = randomHex();
-    const code = shortCode();
-    const { data: left, error } = await (await admin()).rpc("consume_reseller_credit_for", {
-      _reseller: r.id,
-      _token: token,
-      _label: data.label,
-      _expires: linkExpiry().toISOString(),
-      _short_code: code,
-    });
-    if (error) return { ok: false as const, error: "Erreur, réessayez" };
-    if (left === -1) return { ok: false as const, error: "Crédits insuffisants" };
-    return { ok: true as const, token, short_code: code, credits: left as number };
-  });
+  .validator(sessionInput)
+  .handler(async () => ({ ok: false as const, error: "Payez le certificat du modèle choisi pour recevoir votre lien." }));
 
-export const MAX_CREDITS_PER_PURCHASE = 50;
-// Own Stripe product ("Crédits revendeur VCAMPRO"), so checkout never shows the access-code name.
-const RESELLER_CREDIT_PRICE_ID = "reseller_credit_pack_eur";
-// Older credit price lived on the access-code product; still accepted so a purchase started
-// before the switch is credited.
-const RESELLER_CREDIT_PRICE_IDS = [RESELLER_CREDIT_PRICE_ID, "reseller_credit_eur"];
-
-// Public: reseller buys prepaid credits (promo: 1 free per 3 paid) for their own account.
 export const createResellerCreditCheckout = createServerFn({ method: "POST" })
-  .validator((input: { session: string; quantity: number; returnUrl: string; environment: "sandbox" | "live" }) => {
-    const q = Math.floor(Number(input?.quantity));
-    if (!(q >= 1 && q <= MAX_CREDITS_PER_PURCHASE)) throw new Error("Quantité invalide");
+  .validator(sessionInput)
+  .handler(async () => ({ error: "Les crédits ne sont plus en vente. Choisissez un certificat par appareil." }));
+
+const RESELLER_CREDIT_PRICE_IDS = ["reseller_credit_pack_eur", "reseller_credit_eur"];
+
+export const createResellerCertificateCheckout = createServerFn({ method: "POST" })
+  .validator((input: { session: string; model: ResellerCertificateModel; label: string; returnUrl: string; environment: "sandbox" | "live" }) => {
+    if (!isResellerCertificateModel(input?.model)) throw new Error("Modèle invalide");
     if (input?.environment !== "sandbox" && input?.environment !== "live") throw new Error("Environnement invalide");
-    return { ...sessionInput(input), quantity: q, returnUrl: String(input.returnUrl), environment: input.environment };
+    const url = new URL(String(input.returnUrl));
+    if (!(["vcamproinstaller.com", "www.vcamproinstaller.com", "one-time-file-pass.lovable.app", "localhost"].includes(url.hostname) || url.hostname.endsWith(".lovable.app")) || url.pathname !== "/revendeur" || (url.protocol !== "https:" && url.hostname !== "localhost")) throw new Error("Adresse invalide");
+    return { ...sessionInput(input), model: input.model, label: String(input.label ?? "").trim().slice(0, 80), returnUrl: url.toString().replace("%7BCHECKOUT_SESSION_ID%7D", "{CHECKOUT_SESSION_ID}"), environment: input.environment };
   })
   .handler(async ({ data }): Promise<{ clientSecret: string } | { error: string }> => {
     const r = await resellerFromSession(data.session);
@@ -101,22 +83,35 @@ export const createResellerCreditCheckout = createServerFn({ method: "POST" })
     const { createStripeClient, getStripeErrorMessage } = await import("@/lib/stripe.server");
     try {
       const stripe = createStripeClient(data.environment);
-      const price = (await stripe.prices.list({ lookup_keys: [RESELLER_CREDIT_PRICE_ID] })).data[0];
-      if (!price) throw new Error("Prix introuvable");
+      const spec = RESELLER_CERTIFICATES[data.model];
+      const price = (await stripe.prices.list({ lookup_keys: [spec.priceId] })).data[0];
+      if (!price || price.unit_amount !== spec.euros * 100 || price.currency !== "eur") throw new Error("Prix indisponible");
+      const product = await stripe.products.retrieve(typeof price.product === "string" ? price.product : price.product.id);
+      const found = await stripe.customers.search({ query: `metadata['userId']:'${r.id}'`, limit: 1 });
+      const customer = found.data[0]?.id ?? (await stripe.customers.create({ name: r.name, metadata: { userId: r.id } })).id;
       const s = await stripe.checkout.sessions.create({
-        line_items: [{ price: price.id, quantity: data.quantity }],
-        mode: "payment",
-        ui_mode: "embedded_page",
-        locale: "fr",
-        return_url: data.returnUrl,
-        payment_intent_data: { description: `Crédits revendeur VCAMPRO × ${data.quantity}` },
-        managed_payments: { enabled: true },
-        metadata: { managed_payments: "true", kind: "reseller_credits", reseller_id: r.id },
+        line_items: [{ price: price.id, quantity: 1 }], customer, mode: "payment", ui_mode: "embedded_page", locale: "fr", return_url: data.returnUrl,
+        payment_intent_data: { description: product.name }, managed_payments: { enabled: true },
+        metadata: { managed_payments: "true", kind: "reseller_certificate", reseller_id: r.id, model: data.model, label: data.label },
       } as never);
       return { clientSecret: s.client_secret ?? "" };
-    } catch (e) {
-      return { error: getStripeErrorMessage(e) };
-    }
+    } catch (e) { return { error: getStripeErrorMessage(e) }; }
+  });
+
+export const claimResellerCertificate = createServerFn({ method: "POST" })
+  .validator((input: { session: string; checkoutId: string; environment: "sandbox" | "live" }) => {
+    if (!/^cs_[A-Za-z0-9_]+$/.test(String(input?.checkoutId))) throw new Error("Session invalide");
+    if (input?.environment !== "sandbox" && input?.environment !== "live") throw new Error("Environnement invalide");
+    return { ...sessionInput(input), checkoutId: input.checkoutId, environment: input.environment };
+  })
+  .handler(async ({ data }) => {
+    const r = await resellerFromSession(data.session);
+    if (!r) return { ok: false as const, error: "Session expirée, reconnectez-vous" };
+    const { getStripeErrorMessage } = await import("@/lib/stripe.server");
+    try {
+      const { fulfillResellerCertificate } = await import("@/lib/reseller-certificates.server");
+      return { ok: true as const, ...await fulfillResellerCertificate(data.checkoutId, data.environment, r.id) };
+    } catch (e) { return { ok: false as const, error: getStripeErrorMessage(e) }; }
   });
 
 // Public: credits a paid session to its reseller exactly once.

@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ChevronDown, ChevronUp, ExternalLink, KeyRound, Minus, Plus, Trash2, UserPlus } from "lucide-react";
+import { ChevronDown, ChevronUp, ExternalLink, KeyRound, Trash2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -27,7 +27,6 @@ export function ResellersPanel() {
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [credits, setCredits] = useState(5);
   const refresh = () => qc.invalidateQueries({ queryKey: ["resellers"] });
   const loginUrl = typeof window !== "undefined" ? `${window.location.origin}/revendeur` : "/revendeur";
 
@@ -39,7 +38,7 @@ export function ResellersPanel() {
     if (password.length < MIN_PASSWORD_LENGTH) { toast.error(`Mot de passe : ${MIN_PASSWORD_LENGTH} caractères minimum`); return; }
     const { error } = await supabase.from("resellers").insert({
       name: name.trim(), username: u, password_hash: await hashPassword(password),
-      credits: Math.max(0, credits), access_key_hash: await sha256Hex(randomHex()),
+      credits: 0, access_key_hash: await sha256Hex(randomHex()),
     });
     if (error) { toast.error(error.code === "23505" ? "Identifiant déjà utilisé" : "Échec de la création"); return; }
     navigator.clipboard?.writeText(`${loginUrl}\nIdentifiant : ${u}\nMot de passe : ${password}`).catch(() => {});
@@ -54,11 +53,10 @@ export function ResellersPanel() {
         <h2 className="mr-auto text-2xl font-bold">Revendeurs</h2>
         <span className="font-mono text-xs text-muted-foreground">Page de connexion : {loginUrl}</span>
       </div>
-      <form onSubmit={add} className="grid gap-2 rounded-lg border border-border p-4 sm:grid-cols-[1fr_1fr_1fr_6rem_auto]">
+      <form onSubmit={add} className="grid gap-2 rounded-lg border border-border p-4 sm:grid-cols-[1fr_1fr_1fr_auto]">
         <Input placeholder="Nom du revendeur" value={name} onChange={(e) => setName(e.target.value)} />
         <Input placeholder="Identifiant" autoCapitalize="none" value={username} onChange={(e) => setUsername(e.target.value)} />
         <Input placeholder="Mot de passe" value={password} onChange={(e) => setPassword(e.target.value)} />
-        <Input type="number" min={0} aria-label="Crédits" value={credits} onChange={(e) => setCredits(Number(e.target.value) || 0)} />
         <Button type="submit" variant="brand"><UserPlus /> Créer</Button>
       </form>
       <ul className="divide-y divide-border border-y border-border">
@@ -75,7 +73,7 @@ function ResellerRow({ r, onChange }: { r: Reseller; onChange: () => void }) {
     queryKey: ["reseller-devices", r.id],
     enabled: open,
     queryFn: async () => {
-      const { data, error } = await supabase.from("devices").select("id, token, product, serial, ready_at, cancelled_at, ipa_path, created_at").eq("reseller.id", r.id).order("created_at", { ascending: false });
+      const { data, error } = await supabase.from("devices").select("id, token, product, serial, ready_at, cancelled_at, ipa_path, created_at").eq("reseller_id", r.id).order("created_at", { ascending: false });
       if (error) throw error;
       return data;
     },
@@ -116,11 +114,7 @@ function ResellerRow({ r, onChange }: { r: Reseller; onChange: () => void }) {
           <span className={`font-semibold ${r.active ? "" : "text-muted-foreground line-through"}`}>{r.name}</span>
           <span className="font-mono text-xs text-muted-foreground">{r.username ?? "sans identifiant"}</span>
         </button>
-        <Button size="icon" variant="outline" aria-label="Retirer un crédit" onClick={() => update({ credits: Math.max(0, r.credits - 1) })}><Minus /></Button>
-        <span className="w-14 text-center font-mono text-lg">{r.credits}</span>
-        <Button size="icon" variant="outline" aria-label="Ajouter un crédit" onClick={() => update({ credits: r.credits + 1 })}><Plus /></Button>
-        <Button size="sm" variant="outline" onClick={() => update({ credits: r.credits + 5 })}>+5</Button>
-        <Button size="sm" variant="outline" onClick={() => update({ credits: r.credits + 10 })}>+10</Button>
+        {r.credits > 0 && <span className="text-xs text-muted-foreground">Ancien solde : {r.credits} — à régler directement</span>}
         <Button size="sm" variant="outline" onClick={viewPanel}><ExternalLink /> Voir son panneau</Button>
         <Button size="sm" variant="ghost" onClick={newPassword}><KeyRound /> Mot de passe</Button>
         <Button size="sm" variant="ghost" onClick={() => update({ active: !r.active })}>{r.active ? "Désactiver" : "Activer"}</Button>
