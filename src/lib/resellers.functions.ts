@@ -94,7 +94,8 @@ export const createResellerCertificateCheckout = createServerFn({ method: "POST"
       const stripe = createStripeClient(data.environment);
       const spec = RESELLER_CERTIFICATES[data.model];
       const price = (await stripe.prices.list({ lookup_keys: [spec.priceId] })).data[0];
-      if (!price || price.unit_amount !== spec.euros * 100 || price.currency !== "eur") throw new Error("Prix indisponible");
+      // Tax must be inside the displayed price, never added on top.
+      if (!price || price.unit_amount !== spec.euros * 100 || price.currency !== "eur" || price.tax_behavior !== "inclusive") throw new Error("Prix indisponible");
       const product = await stripe.products.retrieve(typeof price.product === "string" ? price.product : price.product.id);
       const found = await stripe.customers.search({ query: `metadata['userId']:'${r.id}'`, limit: 1 });
       const customer = found.data[0]?.id ?? (await stripe.customers.create({ name: r.name, metadata: { userId: r.id } })).id;
