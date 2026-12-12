@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] New-device notice to vcampro00@gmail.com from vcamproinstaller.com: template and sending wired; waits on the email domain finishing DNS verification (test send refused with domain_not_verified and fell back to the project owner's Lovable address). Re-test a real delivery once verified.
+
 - [x] Email the project owner when a new phone finishes the certification profile (site and reseller links), with model, iOS, origin, client name and UDID. One test notice confirmed as sent in the delivery log; fictitious test device removed. Reseller-link notice path not exercised end to end; no publishing performed.
 
 - [x] Reseller certificates: client name mandatory before payment (button and server), certification codes shortened to 4 characters and shown without https://; older 6-character links still open. 28 tests passed; blocked/enabled payment verified in the panel. No new paid link generated in this check; no publishing performed.

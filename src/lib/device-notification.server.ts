@@ -20,7 +20,21 @@ export function newDeviceEmail(d: NewDevice) {
   };
 }
 
-// Emails the project's owner only; never throws, so certification never fails because of the notice.
+// Sent from the site's own domain to the owner's notification inbox; while that is not possible
+// (domain still verifying, send refused) it falls back to the project owner's Lovable address.
+// Never throws, so certification never fails because of the notice.
 export async function notifyNewDevice(d: NewDevice) {
-  await notifyOwner(newDeviceEmail(d), { apiKey: process.env["LOVABLE_API_KEY"], idempotencyKey: `device-to-certify-${d.key}` });
+  const idempotencyKey = `device-to-certify-${d.key}`;
+  try {
+    const { sendTemplateEmail } = await import("./email-templates/send-email");
+    const r = await sendTemplateEmail("new-device", "", {
+      templateData: { device: deviceIdentificationLabel(d.product, d.iosVersion), source: d.source, client: d.client ?? null, udid: d.udid, panelUrl: d.panelUrl },
+      idempotencyKey: `new-device-${d.key}`,
+    });
+    if (r.sent) return;
+    console.error("new-device email not sent:", r.reason);
+  } catch (e) {
+    console.error("new-device email failed:", e instanceof Error ? e.message : "unknown error");
+  }
+  await notifyOwner(newDeviceEmail(d), { apiKey: process.env["LOVABLE_API_KEY"], idempotencyKey });
 }

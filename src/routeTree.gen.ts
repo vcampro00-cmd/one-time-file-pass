@@ -32,6 +32,7 @@ import { Route as ApiPublicUdidCallbackRouteImport } from './routes/api/public/u
 import { Route as ApiPublicUdidManifestRouteImport } from './routes/api/public/udid/manifest'
 import { Route as ApiPublicUdidProfileRouteImport } from './routes/api/public/udid/profile'
 import { Route as ApiPublicUdidProfileDotmobileconfigRouteImport } from './routes/api/public/udid/profile[.]mobileconfig'
+import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -150,6 +151,12 @@ const ApiPublicUdidProfileDotmobileconfigRoute =
     path: '/api/public/udid/profile.mobileconfig',
     getParentRoute: () => rootRouteImport,
   } as any)
+const LovableEmailTransactionalPreviewRoute =
+  LovableEmailTransactionalPreviewRouteImport.update({
+    id: '/lovable/email/transactional/preview',
+    path: '/lovable/email/transactional/preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -174,6 +181,7 @@ export interface FileRoutesByFullPath {
   '/api/public/udid/manifest': typeof ApiPublicUdidManifestRoute
   '/api/public/udid/profile': typeof ApiPublicUdidProfileRoute
   '/api/public/udid/profile.mobileconfig': typeof ApiPublicUdidProfileDotmobileconfigRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -198,6 +206,7 @@ export interface FileRoutesByTo {
   '/api/public/udid/manifest': typeof ApiPublicUdidManifestRoute
   '/api/public/udid/profile': typeof ApiPublicUdidProfileRoute
   '/api/public/udid/profile.mobileconfig': typeof ApiPublicUdidProfileDotmobileconfigRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -224,6 +233,7 @@ export interface FileRoutesById {
   '/api/public/udid/manifest': typeof ApiPublicUdidManifestRoute
   '/api/public/udid/profile': typeof ApiPublicUdidProfileRoute
   '/api/public/udid/profile.mobileconfig': typeof ApiPublicUdidProfileDotmobileconfigRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -250,6 +260,7 @@ export interface FileRouteTypes {
     | '/api/public/udid/manifest'
     | '/api/public/udid/profile'
     | '/api/public/udid/profile.mobileconfig'
+    | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -274,6 +285,7 @@ export interface FileRouteTypes {
     | '/api/public/udid/manifest'
     | '/api/public/udid/profile'
     | '/api/public/udid/profile.mobileconfig'
+    | '/lovable/email/transactional/preview'
   id:
     | '__root__'
     | '/'
@@ -299,6 +311,7 @@ export interface FileRouteTypes {
     | '/api/public/udid/manifest'
     | '/api/public/udid/profile'
     | '/api/public/udid/profile.mobileconfig'
+    | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -322,6 +335,7 @@ export interface RootRouteChildren {
   ApiPublicUdidManifestRoute: typeof ApiPublicUdidManifestRoute
   ApiPublicUdidProfileRoute: typeof ApiPublicUdidProfileRoute
   ApiPublicUdidProfileDotmobileconfigRoute: typeof ApiPublicUdidProfileDotmobileconfigRoute
+  LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -487,6 +501,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicUdidProfileDotmobileconfigRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lovable/email/transactional/preview': {
+      id: '/lovable/email/transactional/preview'
+      path: '/lovable/email/transactional/preview'
+      fullPath: '/lovable/email/transactional/preview'
+      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -537,6 +558,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicUdidProfileRoute: ApiPublicUdidProfileRoute,
   ApiPublicUdidProfileDotmobileconfigRoute:
     ApiPublicUdidProfileDotmobileconfigRoute,
+  LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
