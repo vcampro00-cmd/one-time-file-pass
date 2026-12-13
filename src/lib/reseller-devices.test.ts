@@ -4,6 +4,14 @@ import { certifiedResellerDevices } from "./reseller-devices";
 const device = (id: string, created_at: string, cancelled_at: string | null = null) => ({ id, product: "iPhone12,1", ios_version: "22F76", created_at, cancelled_at });
 
 describe("certifiedResellerDevices", () => {
+  it("keeps the same link identity and certification date when the client is renamed", () => {
+    const row = device("a", "2026-11-08T14:38:34.885Z");
+    const used_at = "2026-11-08T14:38:34.639Z";
+    const [before] = certifiedResellerDevices([row], [{ used_at, label: "Paul", short_code: "AB2K" }]);
+    const [after] = certifiedResellerDevices([row], [{ used_at, label: "Paul Martin", short_code: "AB2K" }]);
+    expect(after).toEqual({ ...before, label: "Paul Martin" });
+    expect(after?.short_code).toBe("AB2K");
+  });
   it("takes the certification date and client name from the link used at the same moment", () => {
     const [d] = certifiedResellerDevices([device("a", "2026-11-08T14:38:34.885Z")], [{ used_at: "2026-11-08T14:38:34.639Z", label: "Paul" }]);
     expect(d).toMatchObject({ product: "iPhone12,1", ios_version: "22F76", certified_at: "2026-11-08T14:38:34.639Z", label: "Paul", cancelled: false });

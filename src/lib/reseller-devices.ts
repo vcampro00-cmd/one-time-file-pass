@@ -3,10 +3,10 @@
 const PAIR_WINDOW_MS = 5000;
 
 export type ResellerDeviceRow = { id: string; product: string | null; ios_version: string | null; created_at: string; cancelled_at: string | null };
-export type UsedResellerLink = { used_at: string | null; label: string | null };
+export type UsedResellerLink = { used_at: string | null; label: string | null; short_code?: string };
 
 export function certifiedResellerDevices(devices: ResellerDeviceRow[], links: UsedResellerLink[]) {
-  const free = links.filter((l): l is { used_at: string; label: string | null } => l.used_at !== null);
+  const free = links.filter((l): l is UsedResellerLink & { used_at: string } => l.used_at !== null);
   return devices.map((d) => {
     const at = new Date(d.created_at).getTime();
     let best = -1;
@@ -24,6 +24,7 @@ export function certifiedResellerDevices(devices: ResellerDeviceRow[], links: Us
       // null when no certification link matches: no warranty date is invented.
       certified_at: link?.used_at ?? null,
       label: link?.label ?? null,
+      short_code: link?.short_code ?? null,
       cancelled: d.cancelled_at !== null,
     };
   });

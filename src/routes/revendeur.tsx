@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { toast } from "sonner";
@@ -12,7 +12,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getStripe, getStripeEnvironment } from "@/lib/stripe";
-import { claimResellerCertificate, claimResellerCredits, changeResellerPassword, createResellerCertificateCheckout, getResellerPanel, resellerLogin, resellerLogout } from "@/lib/resellers.functions";
+import { claimResellerCertificate, claimResellerCredits, changeResellerPassword, changeResellerClientName, createResellerCertificateCheckout, getResellerPanel, resellerLogin, resellerLogout } from "@/lib/resellers.functions";
 import { isLinkUsable } from "@/lib/resellers";
 import { RESELLER_CERTIFICATE_MODELS, RESELLER_CERTIFICATES, certificateClientName, isResellerCertificateModel, type ResellerCertificateModel } from "@/lib/reseller-certificates";
 import { resellerWarrantyEnd } from "@/lib/warranty";
@@ -184,7 +184,7 @@ function Panel({ session, onLogout }: { session: string; onLogout: () => void })
             return (
             <li key={l.token} className="flex flex-wrap items-center gap-2 py-2 text-sm">
               <span className="font-mono text-xs text-muted-foreground">{new Date(l.created_at).toLocaleString("fr-FR")}</span>
-              <span>{l.label || "—"}</span>
+              <ClientNameEditor session={key} shortCode={l.short_code} label={l.label} />
               {isResellerCertificateModel(l.model) && <span className="font-semibold">{RESELLER_CERTIFICATES[l.model].label}</span>}
               <Badge variant={l.used_at ? "default" : "outline"} className="ml-auto">{l.used_at ? "Certifié" : isLinkUsable(l) ? "En attente" : "Expiré"}</Badge>
               {isLinkUsable(l) && <Button size="sm" variant="ghost" onClick={() => setCurrent(l.short_code)}>QR</Button>}
@@ -216,7 +216,7 @@ function Panel({ session, onLogout }: { session: string; onLogout: () => void })
                     <p className="min-w-0 font-mono font-semibold break-words">{deviceIdentificationLabel(d.product, d.ios_version)}</p>
                     <Badge variant={d.cancelled ? "outline" : "default"} className="shrink-0">{d.cancelled ? "Annulé" : "Certifié"}</Badge>
                   </div>
-                  {d.label && <p>{d.label}</p>}
+                  {d.short_code ? <ClientNameEditor session={key} shortCode={d.short_code} label={d.label} /> : d.label && <p>{d.label}</p>}
                   <p className={`font-mono text-xs ${expired ? "text-destructive" : "text-muted-foreground"}`}>
                     {end ? <>
                       <span>Certifié le {new Date(d.certified_at ?? "").toLocaleDateString("fr-FR")}</span>
@@ -242,6 +242,39 @@ function Panel({ session, onLogout }: { session: string; onLogout: () => void })
       </Tabs>
     </main>
   );
+}
+
+function ClientNameEditor({ session, shortCode, label }: { session: string; shortCode: string; label: string | null }) {
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(label ?? "");
+  const qc = useQueryClient();
+  const save = useServerFn(changeResellerClientName);
+  const mutation = useMutation({
+    mutationFn: save,
+    onSuccess: async (result) => {
+      if (!result.ok) { toast.error(result.error); return; }
+      await qc.invalidateQueries({ queryKey: ["reseller", session] });
+      setEditing(false);
+      toast.success("Nom du client modifié");
+    },
+    onError: () => toast.error("Modification impossible. Réessayez."),
+  });
+  if (!editing) return <div className="flex min-w-0 flex-wrap items-center gap-2">
+    <span className="break-words">{label || "—"}</span>
+    <Button size="sm" variant="ghost" onClick={() => { setName(label ?? ""); setEditing(true); }}>Modifier le nom</Button>
+  </div>;
+  return <form className="w-full space-y-2 rounded-md border border-border p-3" onSubmit={(e) => {
+    e.preventDefault();
+    const clientName = certificateClientName(name);
+    if (clientName && !mutation.isPending) mutation.mutate({ data: { session, shortCode, label: clientName } });
+  }}>
+    <Input autoFocus aria-label="Nom du client à modifier" value={name} onChange={e => setName(e.target.value)} maxLength={80} required disabled={mutation.isPending} />
+    {!certificateClientName(name) && <p className="text-xs text-muted-foreground">Indiquez le nom du client pour continuer.</p>}
+    <div className="flex flex-wrap gap-2">
+      <Button type="submit" size="sm" variant="brand" disabled={mutation.isPending || !certificateClientName(name)}>{mutation.isPending ? "Enregistrement…" : "Enregistrer"}</Button>
+      <Button type="button" size="sm" variant="outline" disabled={mutation.isPending} onClick={() => setEditing(false)}>Annuler</Button>
+    </div>
+  </form>;
 }
 
 function BuyCertificate({ session }: { session: string }) {

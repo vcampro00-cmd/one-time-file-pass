@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Project rules
+- Edit reseller client names only on reseller_links.label through a session-verified, reseller-scoped update; both panel tabs read that label so edits cannot change certification or warranty dates.
 - Keep Apple PRODUCT display mapping in device-identification.ts, separate from access-model rules; unknown identifiers remain visible and missing hardware data is never invented.
 - Resolve Profile Service VERSION builds through the verified ios-build-versions table for display only; keep stored values intact and label unknown builds explicitly instead of guessing.
 - Open KravaSign synchronously in the UDID copy click handler before awaiting clipboard completion; this preserves browser popup activation without sending the UDID in the URL.

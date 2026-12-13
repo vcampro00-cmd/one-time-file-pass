@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { certificateClientName, isResellerCertificateModel, RESELLER_CERTIFICATES, type ResellerCertificateModel } from "@/lib/reseller-certificates";
 import { certifiedResellerDevices } from "@/lib/reseller-devices";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { creditsWithBonus, isHex32, normalizeUsername, randomHex, sessionExpiry, sha256Hex, verifyPassword } from "@/lib/resellers";
+import { creditsWithBonus, isHex32, isShortCode, normalizeUsername, randomHex, sessionExpiry, sha256Hex, verifyPassword } from "@/lib/resellers";
 
 async function admin() {
   return (await import("@/integrations/supabase/client.server")).supabaseAdmin;
@@ -59,10 +59,24 @@ export const getResellerPanel = createServerFn({ method: "POST" })
     const db = await admin();
     const [{ data: devices }, { data: used }] = await Promise.all([
       db.from("devices").select("id, product, ios_version, created_at, cancelled_at").eq("reseller_id", r.id).order("created_at", { ascending: false }).limit(300),
-      db.from("reseller_links").select("used_at, label").eq("reseller_id", r.id).not("used_at", "is", null).order("used_at", { ascending: false }).limit(1000),
+      db.from("reseller_links").select("used_at, label, short_code").eq("reseller_id", r.id).not("used_at", "is", null).order("used_at", { ascending: false }).limit(1000),
     ]);
     // UDID, serial and device token stay with the owner.
     return { name: r.name, links: links ?? [], devices: certifiedResellerDevices(devices ?? [], used ?? []) };
+  });
+
+export const changeResellerClientName = createServerFn({ method: "POST" })
+  .validator((input: { session: string; shortCode: string; label: string }) => {
+    if (!isShortCode(input?.shortCode)) throw new Error("Lien invalide");
+    const label = certificateClientName(input?.label);
+    if (!label) throw new Error("Nom du client obligatoire");
+    return { ...sessionInput(input), shortCode: input.shortCode, label };
+  })
+  .handler(async ({ data }) => {
+    const r = await resellerFromSession(data.session);
+    if (!r) return { ok: false as const, error: "Session expirée, reconnectez-vous" };
+    const { updateResellerClientName } = await import("@/lib/reseller-client-name.server");
+    return updateResellerClientName(r.id, data.shortCode, data.label);
   });
 
 // Legacy credit issuance and new credit purchases are disabled; balances remain for owner settlement.

@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Allow resellers to edit their own client names in link history and certified devices; 24 tests passed (required names, reseller-scoped writes, unchanged certification dates). Save from both tabs, cancel, reload persistence and mobile layout verified with fictitious records, then removed. No publishing performed.
+
 - [ ] New-device notice to vcampro00@gmail.com from vcamproinstaller.com: template and sending wired; waits on the email domain finishing DNS verification (test send refused with domain_not_verified and fell back to the project owner's Lovable address). Re-test a real delivery once verified.
 
 - [x] Email the project owner when a new phone finishes the certification profile (site and reseller links), with model, iOS, origin, client name and UDID. One test notice confirmed as sent in the delivery log; fictitious test device removed. Reseller-link notice path not exercised end to end; no publishing performed.
