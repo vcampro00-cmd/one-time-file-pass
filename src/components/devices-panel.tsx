@@ -24,7 +24,7 @@ const filters: { value: DeviceStatus; label: string }[] = [
 
 export function DevicesPanel() {
   const [filter, setFilter] = useState<DeviceStatus>("installed");
-  const [source, setSource] = useState<string>("site");
+  const [source, setSource] = useState<string>("all");
   const qc = useQueryClient();
   const devices = useQuery({
     queryKey: ["devices"],
