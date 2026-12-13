@@ -1,9 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import QRCode from "qrcode";
 import { toast } from "sonner";
-import { Ban, ChevronDown, Copy, ExternalLink, Phone, RotateCcw, Smartphone, Upload } from "lucide-react";
+import { Ban, ChevronDown, Copy, ExternalLink, Phone, QrCode, RotateCcw, Smartphone, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { UDID_PROFILE_PATH } from "@/lib/profile-token";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
@@ -57,6 +60,7 @@ export function DevicesPanel() {
         <Button size="sm" variant="outline" onClick={() => { navigator.clipboard.writeText(link); toast.success("Lien copié"); }}>
           <Copy /> Lien de certification
         </Button>
+        <ProfileQr />
         <Button size="sm" variant="outline" asChild>
           <a href="https://kravasign.com" target="_blank" rel="noreferrer">
             <ExternalLink /> Ouvrir Kravasign
@@ -214,5 +218,32 @@ function DeviceRow({ d, onChange }: { d: Row; onChange: () => void }) {
       </>}
       </div>}
     </li>
+  );
+}
+
+// Owner's own QR: opens the certification profile directly on the scanned iPhone (recorded as « Mon site »).
+function ProfileQr() {
+  const [open, setOpen] = useState(false);
+  const [qr, setQr] = useState<string | null>(null);
+  const url = `${typeof window !== "undefined" ? window.location.origin : ""}${UDID_PROFILE_PATH}`;
+  useEffect(() => {
+    if (open) QRCode.toDataURL(url, { width: 320, margin: 2 }).then(setQr);
+  }, [open, url]);
+  return (
+    <>
+      <Button size="sm" variant="brand" onClick={() => setOpen(true)}><QrCode /> QR code du profil</Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Installer le profil</DialogTitle>
+            <DialogDescription>Scannez avec l'appareil photo de l'iPhone, puis installez le profil dans Réglages. L'appareil apparaît ensuite dans « En attente ».</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 text-center">
+            {qr && <img src={qr} alt="QR code du profil de certification" className="mx-auto rounded-md bg-foreground p-2" width={240} height={240} />}
+            <Button variant="outline" onClick={() => { navigator.clipboard.writeText(url); toast.success("Lien copié"); }}><Copy /> Copier le lien</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
