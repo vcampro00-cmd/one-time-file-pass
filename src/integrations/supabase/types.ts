@@ -356,9 +356,12 @@ export type Database = {
       reseller_links: {
         Row: {
           created_at: string
+          device_udid: string | null
           expires_at: string
           label: string | null
           model: string | null
+          reissued: boolean
+          replaced_by: string | null
           reseller_id: string
           short_code: string
           token: string
@@ -367,9 +370,12 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          device_udid?: string | null
           expires_at: string
           label?: string | null
           model?: string | null
+          reissued?: boolean
+          replaced_by?: string | null
           reseller_id: string
           short_code: string
           token: string
@@ -377,9 +383,12 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          device_udid?: string | null
           expires_at?: string
           label?: string | null
           model?: string | null
+          reissued?: boolean
+          replaced_by?: string | null
           reseller_id?: string
           short_code?: string
           token?: string
@@ -603,6 +612,16 @@ export type Database = {
           p_session: string
         }
         Returns: Json
+      }
+      reissue_reseller_link: {
+        Args: {
+          p_expires: string
+          p_new_short_code: string
+          p_reseller: string
+          p_short_code: string
+          p_token: string
+        }
+        Returns: string
       }
     }
     Enums: {

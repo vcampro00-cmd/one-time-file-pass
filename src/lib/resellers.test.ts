@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLinkUsable, isShortCode as isShort, linkExpiry, shortCode as makeShort } from "./resellers";
+import { canReissueLink, reissueErrorMessage, isLinkUsable, isShortCode as isShort, linkExpiry, shortCode as makeShort } from "./resellers";
 
 describe("reseller links", () => {
   const now = Date.parse("2026-11-08T00:00:00Z");
@@ -42,5 +42,17 @@ describe("certification short links", () => {
     expect(isShort("AB2")).toBe(false);
     expect(isShort("AB2K9")).toBe(false);
     expect(isShort("AB0K")).toBe(false);
+  });
+});
+
+describe("nouveau QR pour un certificat déjà payé", () => {
+  it("only the newest link of a certificate can issue the next QR", () => {
+    expect(canReissueLink({ replaced_by: null })).toBe(true);
+    expect(canReissueLink({ replaced_by: "AB2K" })).toBe(false);
+  });
+  it("explains why a QR cannot be reissued", () => {
+    expect(reissueErrorMessage("Link replaced")).toContain("plus récent");
+    expect(reissueErrorMessage("No device")).toContain("Aucun iPhone");
+    expect(reissueErrorMessage(undefined)).toBe("Lien introuvable ou accès refusé");
   });
 });

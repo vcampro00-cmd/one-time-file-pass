@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { certificateClientName, isResellerCertificateModel, RESELLER_CERTIFICATES, type ResellerCertificateModel } from "@/lib/reseller-certificates";
 import { certifiedResellerDevices } from "@/lib/reseller-devices";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { creditsWithBonus, isHex32, isShortCode, normalizeUsername, randomHex, sessionExpiry, sha256Hex, verifyPassword } from "@/lib/resellers";
+import { creditsWithBonus, isHex32, isShortCode, linkExpiry, normalizeUsername, randomHex, reissueErrorMessage, sessionExpiry, sha256Hex, shortCode, verifyPassword } from "@/lib/resellers";
 
 async function admin() {
   return (await import("@/integrations/supabase/client.server")).supabaseAdmin;
@@ -52,14 +52,14 @@ export const getResellerPanel = createServerFn({ method: "POST" })
     if (!r) return null;
     const { data: links } = await (await admin())
       .from("reseller_links")
-      .select("token, short_code, label, expires_at, used_at, created_at, model")
+      .select("token, short_code, label, expires_at, used_at, created_at, model, reissued, replaced_by")
       .eq("reseller_id", r.id)
       .order("created_at", { ascending: false })
       .limit(30);
     const db = await admin();
     const [{ data: devices }, { data: used }] = await Promise.all([
       db.from("devices").select("id, product, ios_version, created_at, cancelled_at").eq("reseller_id", r.id).order("created_at", { ascending: false }).limit(300),
-      db.from("reseller_links").select("used_at, label, short_code").eq("reseller_id", r.id).not("used_at", "is", null).order("used_at", { ascending: false }).limit(1000),
+      db.from("reseller_links").select("used_at, label, short_code").eq("reseller_id", r.id).eq("reissued", false).not("used_at", "is", null).order("used_at", { ascending: false }).limit(1000),
     ]);
     // UDID, serial and device token stay with the owner.
     return { name: r.name, links: links ?? [], devices: certifiedResellerDevices(devices ?? [], used ?? []) };
@@ -77,6 +77,28 @@ export const changeResellerClientName = createServerFn({ method: "POST" })
     if (!r) return { ok: false as const, error: "Session expirée, reconnectez-vous" };
     const { updateResellerClientName } = await import("@/lib/reseller-client-name.server");
     return updateResellerClientName(r.id, data.shortCode, data.label);
+  });
+
+// Public: a new QR for a certificate already paid. The database retires the unused link it replaces,
+// and binds a QR issued after certification to the phone already registered.
+export const reissueResellerLink = createServerFn({ method: "POST" })
+  .validator((input: { session: string; shortCode: string }) => {
+    if (!isShortCode(input?.shortCode)) throw new Error("Lien invalide");
+    return { ...sessionInput(input), shortCode: input.shortCode };
+  })
+  .handler(async ({ data }) => {
+    const r = await resellerFromSession(data.session);
+    if (!r) return { ok: false as const, error: "Session expirée, reconnectez-vous" };
+    const db = await admin();
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const { data: code, error } = await db.rpc("reissue_reseller_link", {
+        p_reseller: r.id, p_short_code: data.shortCode, p_token: randomHex(), p_new_short_code: shortCode(), p_expires: linkExpiry().toISOString(),
+      });
+      if (code) return { ok: true as const, short_code: code };
+      // 23505: the random short code is already taken, draw another.
+      if (error?.code !== "23505") return { ok: false as const, error: reissueErrorMessage(error?.message) };
+    }
+    return { ok: false as const, error: "Erreur, réessayez" };
   });
 
 // Legacy credit issuance and new credit purchases are disabled; balances remain for owner settlement.

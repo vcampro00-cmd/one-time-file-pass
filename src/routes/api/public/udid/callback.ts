@@ -38,6 +38,7 @@ export const Route = createFileRoute("/api/public/udid/callback")({
             p_link: rl, p_udid: attrs["UDID"] ?? "", p_product: attrs["PRODUCT"] ?? "",
             p_ios: attrs["VERSION"] ?? "", p_serial: attrs["SERIAL"] ?? "", p_device_token: newDeviceToken(),
           });
+          if (error?.message.includes("Device mismatch")) return new Response("Ce QR code est réservé à l'iPhone déjà enregistré pour ce certificat.", { status: 410 });
           if (error || !token) return new Response(error?.message.includes("Model mismatch") ? "Le modèle de cet iPhone ne correspond pas au certificat acheté. Utilisez le bon appareil." : "Lien expiré ou déjà utilisé", { status: 410 });
           const { data: link } = await supabaseAdmin.from("reseller_links").select("label, resellers(name)").eq("token", rl).maybeSingle();
           const { notifyNewDevice } = await import("@/lib/device-notification.server");

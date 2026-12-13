@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { toast } from "sonner";
-import { Copy, KeyRound, LogIn, LogOut, ShieldCheck, ShoppingCart, Smartphone, UserRound } from "lucide-react";
+import { Copy, KeyRound, RefreshCw, LogIn, LogOut, ShieldCheck, ShoppingCart, Smartphone, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -12,8 +12,8 @@ import { BrandLogo } from "@/components/brand-logo";
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getStripe, getStripeEnvironment } from "@/lib/stripe";
-import { claimResellerCertificate, claimResellerCredits, changeResellerPassword, changeResellerClientName, createResellerCertificateCheckout, getResellerPanel, resellerLogin, resellerLogout } from "@/lib/resellers.functions";
-import { isLinkUsable } from "@/lib/resellers";
+import { claimResellerCertificate, claimResellerCredits, changeResellerPassword, changeResellerClientName, createResellerCertificateCheckout, reissueResellerLink, getResellerPanel, resellerLogin, resellerLogout } from "@/lib/resellers.functions";
+import { canReissueLink, isLinkUsable } from "@/lib/resellers";
 import { RESELLER_CERTIFICATE_MODELS, RESELLER_CERTIFICATES, certificateClientName, isResellerCertificateModel, type ResellerCertificateModel } from "@/lib/reseller-certificates";
 import { resellerWarrantyEnd } from "@/lib/warranty";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -99,6 +99,19 @@ function Panel({ session, onLogout }: { session: string; onLogout: () => void })
     QRCode.toDataURL(urlOf(current), { width: 320, margin: 2 }).then(setQr);
   }, [current]);
 
+  const reissue = useServerFn(reissueResellerLink);
+  const reissueLink = useMutation({
+    mutationFn: reissue,
+    onSuccess: async (result) => {
+      if (!result.ok) { toast.error(result.error); return; }
+      setCurrent(result.short_code);
+      await qc.invalidateQueries({ queryKey: ["reseller", key] });
+      toast.success("Nouveau QR prêt — l'ancien n'est plus valable");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    onError: () => toast.error("Nouveau QR indisponible. Réessayez."),
+  });
+
   const claim = useServerFn(claimResellerCertificate);
   const legacyClaim = useServerFn(claimResellerCredits);
   const [pendingPurchase, setPendingPurchase] = useState<string | null>(null);
@@ -164,6 +177,7 @@ function Panel({ session, onLogout }: { session: string; onLogout: () => void })
       <section className="access-step space-y-4 py-6">
         <h2 className="flex items-center gap-2 font-semibold"><Smartphone className="size-5" /> Lien de certification</h2>
         <p className="text-sm text-muted-foreground">Après paiement confirmé, le lien et le QR sont disponibles pour un seul iPhone du modèle choisi, pendant 24 h. Garantie 5 mois à partir de la certification.</p>
+        <p className="text-sm text-muted-foreground">Installation échouée ou QR expiré ? Utilisez « Nouveau QR » dans l'historique : aucun nouveau paiement, et le certificat n'est validé qu'une fois le profil installé.</p>
         {current && (
           <div className="space-y-3 pt-2 text-center">
             {qr && <img src={qr} alt="QR code de certification" className="mx-auto rounded-md bg-foreground p-2" width={240} height={240} />}
@@ -179,15 +193,17 @@ function Panel({ session, onLogout }: { session: string; onLogout: () => void })
         {p.links.length === 0 && <p className="text-sm text-muted-foreground">Aucun lien pour l'instant.</p>}
         <ul className="divide-y divide-border">
           {p.links.map((l) => {
-            const end = resellerWarrantyEnd(l.used_at);
+            // A reissued QR re-registers the same phone: the warranty stays on the first certification.
+            const end = l.reissued ? null : resellerWarrantyEnd(l.used_at);
             const expired = end !== null && end.getTime() <= Date.now();
             return (
             <li key={l.token} className="flex flex-wrap items-center gap-2 py-2 text-sm">
               <span className="font-mono text-xs text-muted-foreground">{new Date(l.created_at).toLocaleString("fr-FR")}</span>
               <ClientNameEditor session={key} shortCode={l.short_code} label={l.label} />
               {isResellerCertificateModel(l.model) && <span className="font-semibold">{RESELLER_CERTIFICATES[l.model].label}</span>}
-              <Badge variant={l.used_at ? "default" : "outline"} className="ml-auto">{l.used_at ? "Certifié" : isLinkUsable(l) ? "En attente" : "Expiré"}</Badge>
+              <Badge variant={l.used_at ? "default" : "outline"} className="ml-auto">{l.used_at ? "Certifié" : isLinkUsable(l) ? "En attente" : l.replaced_by ? "Remplacé" : "Expiré"}</Badge>
               {isLinkUsable(l) && <Button size="sm" variant="ghost" onClick={() => setCurrent(l.short_code)}>QR</Button>}
+              {canReissueLink(l) && <Button size="sm" variant="outline" disabled={reissueLink.isPending} onClick={() => reissueLink.mutate({ data: { session: key, shortCode: l.short_code } })}><RefreshCw /> Nouveau QR</Button>}
               {end && (
                 <div className={`w-full font-mono text-xs ${expired ? "text-destructive" : "text-muted-foreground"}`}>
                   <span>Certifié le {new Date(l.used_at ?? "").toLocaleDateString("fr-FR")}</span>

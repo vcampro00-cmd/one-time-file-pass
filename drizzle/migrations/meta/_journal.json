@@ -127,6 +127,13 @@
       "when": 1797111716338,
       "tag": "0017_reseller_per_device_certificates",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797193630338,
+      "tag": "0018_reseller_link_reissue",
+      "breakpoints": true
     }
   ]
 }

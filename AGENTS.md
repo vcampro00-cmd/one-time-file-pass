@@ -10,7 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Project rules
-- Edit reseller client names only on reseller_links.label through a session-verified, reseller-scoped update; both panel tabs read that label so edits cannot change certification or warranty dates.
+- Edit reseller client names only on reseller_links.label via a session-verified, reseller-scoped update; certification and warranty dates stay untouched.
 - Keep Apple PRODUCT display mapping in device-identification.ts, separate from access-model rules; unknown identifiers remain visible and missing hardware data is never invented.
 - Resolve Profile Service VERSION builds through the verified ios-build-versions table for display only; keep stored values intact and label unknown builds explicitly instead of guessing.
 - Open KravaSign synchronously in the UDID copy click handler before awaiting clipboard completion; this preserves browser popup activation without sending the UDID in the URL.
@@ -39,5 +39,6 @@
 - Claim reseller certification links and persist the device atomically through certify_reseller_device, checking Apple PRODUCT against the purchased model; this prevents mismatched phones, reused links and lost links on failed device saves.
 - Reseller panel has three tabs; getResellerPanel pairs devices with links by timestamp (reseller-devices.ts) and never returns UDID, serial or device token.
 - Reseller certificate checkout requires a client name via certificateClientName (UI and server validator); short link length is SHORT_CODE_LENGTH in resellers.ts and isShortCode keeps accepting older longer codes so issued links stay valid.
-- New-device notices: notifyNewDevice sends the new-device template to the owner's fixed inbox from the UDID callback and falls back to notifyOwner; keyed per device or spent link, never blocking certification.
-- Stripe prices are tax-inclusive: set tax_behavior inclusive in sandbox and live after creating one (default adds VAT on top); reseller checkout refuses others.
+- New-device notices: notifyNewDevice emails the owner's fixed inbox, falls back to notifyOwner, and never blocks certification.
+- Stripe prices are tax-inclusive: set tax_behavior inclusive in sandbox and live (default adds VAT on top); reseller checkout refuses others.
+- Reissue reseller QRs only via reissue_reseller_link: one payment never yields two usable links or a second phone; reissued links stay out of device pairing.

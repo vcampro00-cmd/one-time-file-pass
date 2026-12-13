@@ -66,6 +66,14 @@ export function isLinkUsable(l: { expires_at: string; used_at: string | null } |
   return !!l && !l.used_at && new Date(l.expires_at).getTime() > now;
 }
 
+// A paid certificate keeps one valid QR: only its newest link can issue the next one.
+export const canReissueLink = (l: { replaced_by: string | null }) => l.replaced_by === null;
+export function reissueErrorMessage(message: string | undefined): string {
+  if (message?.includes("Link replaced")) return "Un QR plus récent existe déjà pour ce certificat.";
+  if (message?.includes("No device")) return "Aucun iPhone enregistré pour ce lien. Contactez le responsable.";
+  return "Lien introuvable ou accès refusé";
+}
+
 // Reseller credits promotion: 40 € per credit, every 3 paid credits give 1 free ("4 pour le prix de 3").
 export const RESELLER_CREDIT_PRICE_EUR = 40;
 export const creditsWithBonus = (paid: number) => paid + Math.floor(paid / 3);
