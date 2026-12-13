@@ -41,4 +41,4 @@
 - Reseller certificate checkout requires a client name via certificateClientName (UI and server validator); short link length is SHORT_CODE_LENGTH in resellers.ts and isShortCode keeps accepting older longer codes so issued links stay valid.
 - New-device notices: notifyNewDevice emails the owner's fixed inbox, falls back to notifyOwner, and never blocks certification.
 - Stripe prices are tax-inclusive: set tax_behavior inclusive in sandbox and live (default adds VAT on top); reseller checkout refuses others.
-- Reissue reseller QRs only via reissue_reseller_link: one payment never yields two usable links or a second phone; reissued links stay out of device pairing.
+- Reissue reseller QRs only via reissue_reseller_link, for unused links only: one payment never yields two usable links, and a certified link issues no further QR.

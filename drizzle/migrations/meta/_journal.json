@@ -134,6 +134,13 @@
       "when": 1797193630338,
       "tag": "0018_reseller_link_reissue",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797194008245,
+      "tag": "0019_reseller_link_reissue_unused_only",
+      "breakpoints": true
     }
   ]
 }

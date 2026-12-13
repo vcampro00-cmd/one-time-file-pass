@@ -47,12 +47,15 @@ describe("certification short links", () => {
 
 describe("nouveau QR pour un certificat déjà payé", () => {
   it("only the newest link of a certificate can issue the next QR", () => {
-    expect(canReissueLink({ replaced_by: null })).toBe(true);
-    expect(canReissueLink({ replaced_by: "AB2K" })).toBe(false);
+    expect(canReissueLink({ replaced_by: null, used_at: null })).toBe(true);
+    expect(canReissueLink({ replaced_by: "AB2K", used_at: null })).toBe(false);
+  });
+  it("no new QR once the profile is installed", () => {
+    expect(canReissueLink({ replaced_by: null, used_at: "2026-12-13T20:18:56Z" })).toBe(false);
+    expect(reissueErrorMessage("Link used")).toContain("Profil déjà installé");
   });
   it("explains why a QR cannot be reissued", () => {
     expect(reissueErrorMessage("Link replaced")).toContain("plus récent");
-    expect(reissueErrorMessage("No device")).toContain("Aucun iPhone");
     expect(reissueErrorMessage(undefined)).toBe("Lien introuvable ou accès refusé");
   });
 });

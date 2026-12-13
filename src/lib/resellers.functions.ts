@@ -79,8 +79,8 @@ export const changeResellerClientName = createServerFn({ method: "POST" })
     return updateResellerClientName(r.id, data.shortCode, data.label);
   });
 
-// Public: a new QR for a certificate already paid. The database retires the unused link it replaces,
-// and binds a QR issued after certification to the phone already registered.
+// Public: a new QR for a paid certificate whose profile is not installed yet.
+// The database retires the unused link it replaces and refuses used links.
 export const reissueResellerLink = createServerFn({ method: "POST" })
   .validator((input: { session: string; shortCode: string }) => {
     if (!isShortCode(input?.shortCode)) throw new Error("Lien invalide");

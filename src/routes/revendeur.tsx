@@ -177,7 +177,7 @@ function Panel({ session, onLogout }: { session: string; onLogout: () => void })
       <section className="access-step space-y-4 py-6">
         <h2 className="flex items-center gap-2 font-semibold"><Smartphone className="size-5" /> Lien de certification</h2>
         <p className="text-sm text-muted-foreground">Après paiement confirmé, le lien et le QR sont disponibles pour un seul iPhone du modèle choisi, pendant 24 h. Garantie 5 mois à partir de la certification.</p>
-        <p className="text-sm text-muted-foreground">Installation échouée ou QR expiré ? Utilisez « Nouveau QR » dans l'historique : aucun nouveau paiement, et le certificat n'est validé qu'une fois le profil installé.</p>
+        <p className="text-sm text-muted-foreground">QR expiré ou perdu avant l'installation ? Utilisez « Nouveau QR » dans l'historique, sans nouveau paiement. Une fois le profil installé, le certificat est validé et aucun nouveau QR n'est possible.</p>
         {current && (
           <div className="space-y-3 pt-2 text-center">
             {qr && <img src={qr} alt="QR code de certification" className="mx-auto rounded-md bg-foreground p-2" width={240} height={240} />}

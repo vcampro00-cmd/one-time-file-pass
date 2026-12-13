@@ -66,11 +66,12 @@ export function isLinkUsable(l: { expires_at: string; used_at: string | null } |
   return !!l && !l.used_at && new Date(l.expires_at).getTime() > now;
 }
 
-// A paid certificate keeps one valid QR: only its newest link can issue the next one.
-export const canReissueLink = (l: { replaced_by: string | null }) => l.replaced_by === null;
+// A paid certificate keeps one valid QR: only its newest link can issue the next one,
+// and never once the profile is installed (used_at).
+export const canReissueLink = (l: { replaced_by: string | null; used_at: string | null }) => l.replaced_by === null && l.used_at === null;
 export function reissueErrorMessage(message: string | undefined): string {
   if (message?.includes("Link replaced")) return "Un QR plus récent existe déjà pour ce certificat.";
-  if (message?.includes("No device")) return "Aucun iPhone enregistré pour ce lien. Contactez le responsable.";
+  if (message?.includes("Link used")) return "Profil déjà installé : ce certificat est validé, aucun nouveau QR possible.";
   return "Lien introuvable ou accès refusé";
 }
 
