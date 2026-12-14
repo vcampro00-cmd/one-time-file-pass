@@ -15,7 +15,7 @@ import { getStripe, getStripeEnvironment } from "@/lib/stripe";
 import { claimResellerCertificate, claimResellerCredits, changeResellerPassword, changeResellerClientName, createResellerCertificateCheckout, reissueResellerLink, getResellerPanel, resellerLogin, resellerLogout } from "@/lib/resellers.functions";
 import { canReissueLink, isLinkUsable } from "@/lib/resellers";
 import { RESELLER_CERTIFICATE_MODELS, RESELLER_CERTIFICATES, certificateClientName, isResellerCertificateModel, type ResellerCertificateModel } from "@/lib/reseller-certificates";
-import { resellerWarrantyEnd } from "@/lib/warranty";
+import { resellerLinkWarrantyEnd, resellerWarrantyEnd } from "@/lib/warranty";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { deviceIdentificationLabel } from "@/lib/device-identification";
 
@@ -193,8 +193,7 @@ function Panel({ session, onLogout }: { session: string; onLogout: () => void })
         {p.links.length === 0 && <p className="text-sm text-muted-foreground">Aucun lien pour l'instant.</p>}
         <ul className="divide-y divide-border">
           {p.links.map((l) => {
-            // A reissued QR re-registers the same phone: the warranty stays on the first certification.
-            const end = l.reissued ? null : resellerWarrantyEnd(l.used_at);
+            const end = resellerLinkWarrantyEnd(l);
             const expired = end !== null && end.getTime() <= Date.now();
             return (
             <li key={l.token} className="flex flex-wrap items-center gap-2 py-2 text-sm">

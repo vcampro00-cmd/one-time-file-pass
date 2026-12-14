@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isValidImei, resellerWarrantyEnd, warrantyEnd } from "./warranty";
+import { isValidImei, resellerLinkWarrantyEnd, resellerWarrantyEnd, warrantyEnd } from "./warranty";
 
 describe("warranty", () => {
   it("lasts three months from the day it is filled", () => {
@@ -10,6 +10,11 @@ describe("warranty", () => {
   });
   it("does not start reseller warranty before certification", () => {
     expect(resellerWarrantyEnd(null)).toBeNull();
+  });
+  it("keeps the certification date and five-month warranty when a reissued QR is installed", () => {
+    const used_at = "2026-12-14T18:00:00.000Z";
+    expect(resellerLinkWarrantyEnd({ used_at, reissued: true })?.toISOString()).toBe("2027-05-14T18:00:00.000Z");
+    expect(resellerLinkWarrantyEnd({ used_at: null, reissued: true })).toBeNull();
   });
   it("accepts only valid 15-digit IMEIs", () => {
     expect(isValidImei("490154203237518")).toBe(true);

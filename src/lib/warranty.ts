@@ -15,6 +15,12 @@ export function resellerWarrantyEnd(certifiedAt: string | null) {
   return warrantyEnd(start, RESELLER_WARRANTY_MONTHS);
 }
 
+// A reissued QR is the certifying link when the original was never installed.
+// Its successful installation therefore carries the same client and warranty.
+export function resellerLinkWarrantyEnd(link: { used_at: string | null; reissued?: boolean }) {
+  return resellerWarrantyEnd(link.used_at);
+}
+
 // IMEI: 15 digits with a valid Luhn check digit.
 export function isValidImei(raw: string) {
   const s = raw.replace(/\s/g, "");
