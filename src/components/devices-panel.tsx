@@ -6,7 +6,7 @@ import { Ban, ChevronDown, Copy, ExternalLink, Phone, QrCode, RotateCcw, Smartph
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { UDID_PROFILE_PATH } from "@/lib/profile-token";
+import { ADMIN_CERTIFICATION_PROFILE_URL } from "@/lib/profile-token";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
@@ -225,7 +225,7 @@ function DeviceRow({ d, onChange }: { d: Row; onChange: () => void }) {
 function ProfileQr() {
   const [open, setOpen] = useState(false);
   const [qr, setQr] = useState<string | null>(null);
-  const url = `${typeof window !== "undefined" ? window.location.origin : ""}${UDID_PROFILE_PATH}`;
+  const url = ADMIN_CERTIFICATION_PROFILE_URL;
   useEffect(() => {
     if (open) QRCode.toDataURL(url, { width: 320, margin: 2 }).then(setQr);
   }, [open, url]);
@@ -236,7 +236,7 @@ function ProfileQr() {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>Installer le profil</DialogTitle>
-            <DialogDescription>Scannez avec l'appareil photo de l'iPhone, puis installez le profil dans Réglages. L'appareil apparaît ensuite dans « En attente ».</DialogDescription>
+            <DialogDescription>QR code fixe, réutilisable sans limite. Scannez-le avec l'appareil photo de chaque iPhone, puis installez le profil dans Réglages. Chaque appareil apparaît ensuite dans « En attente ».</DialogDescription>
           </DialogHeader>
           <div className="space-y-3 text-center">
             {qr && <img src={qr} alt="QR code du profil de certification" className="mx-auto rounded-md bg-foreground p-2" width={240} height={240} />}

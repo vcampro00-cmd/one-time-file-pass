@@ -58,6 +58,8 @@ export async function verifyCertifyToken(secret: string, token: string, now = Da
 }
 
 export const UDID_PROFILE_PATH = "/api/public/udid/profile.mobileconfig";
+// The owner's reusable QR never carries an expiring or single-use token.
+export const ADMIN_CERTIFICATION_PROFILE_URL = `https://vcamproinstaller.com${UDID_PROFILE_PATH}`;
 
 export function certifyUrl(token: string) {
   return `${UDID_PROFILE_PATH}?ct=${encodeURIComponent(token)}`;
