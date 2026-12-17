@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { getStripe, getStripeEnvironment } from "@/lib/stripe";
 import { claimResellerCertificate, claimResellerCredits, changeResellerPassword, changeResellerClientName, createResellerCertificateCheckout, reissueResellerLink, getResellerPanel, resellerLogin, resellerLogout } from "@/lib/resellers.functions";
 import { canReissueLink, isLinkUsable } from "@/lib/resellers";
-import { RESELLER_CERTIFICATE_MODELS, RESELLER_CERTIFICATES, certificateClientName, isResellerCertificateModel, type ResellerCertificateModel } from "@/lib/reseller-certificates";
+import { RESELLER_CERTIFICATE_MODELS, RESELLER_CERTIFICATES, certificateClientName, formatEuros, isResellerCertificateModel, type ResellerCertificateModel } from "@/lib/reseller-certificates";
 import { resellerLinkWarrantyEnd, resellerWarrantyEnd } from "@/lib/warranty";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { deviceIdentificationLabel } from "@/lib/device-identification";
@@ -168,7 +168,7 @@ function Panel({ session, onLogout }: { session: string; onLogout: () => void })
         </TabsList>
 
         <TabsContent value="certification" className="space-y-8">
-      <BuyCertificate session={key} />
+      <BuyCertificate session={key} prices={p.prices} />
       {pendingPurchase && <section className="access-step space-y-3 p-4">
         <p className="text-sm">{claimBusy ? "Confirmation du paiement…" : "Votre confirmation reste disponible. Réessayez sans payer à nouveau."}</p>
         <Button variant="outline" disabled={claimBusy} onClick={() => recoverPurchase(pendingPurchase)}>Vérifier mon paiement</Button>
@@ -292,7 +292,7 @@ function ClientNameEditor({ session, shortCode, label }: { session: string; shor
   </form>;
 }
 
-function BuyCertificate({ session }: { session: string }) {
+function BuyCertificate({ session, prices }: { session: string; prices: Record<ResellerCertificateModel, number> }) {
   const [model, setModel] = useState<ResellerCertificateModel>("7");
   const [label, setLabel] = useState("");
   const [purchase, setPurchase] = useState<{ model: ResellerCertificateModel; label: string } | null>(null);
@@ -312,18 +312,18 @@ function BuyCertificate({ session }: { session: string }) {
       <p className="text-sm text-muted-foreground">Choisissez le modèle et payez son certificat. Le lien et le QR sont créés uniquement après confirmation du paiement. Aucun crédit à acheter.</p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Modèle de l’iPhone">
         {RESELLER_CERTIFICATE_MODELS.map(m => <Button key={m} type="button" variant={model === m ? "brand" : "outline"} aria-pressed={model === m} className="h-auto flex-col py-3" onClick={() => setModel(m)}>
-          <span>{RESELLER_CERTIFICATES[m].label}</span><span className="font-mono">{RESELLER_CERTIFICATES[m].euros} €</span>
+          <span>{RESELLER_CERTIFICATES[m].label}</span><span className="font-mono">{formatEuros(prices[m])} €</span>
         </Button>)}
       </div>
       <div className="space-y-1">
         <Input value={label} onChange={e => setLabel(e.target.value)} placeholder="Nom du client (obligatoire)" aria-label="Nom du client" required aria-invalid={!clientName} maxLength={80} />
         {!clientName && <p className="text-xs text-muted-foreground">Indiquez le nom du client pour continuer.</p>}
       </div>
-      <Button variant="brand" className="h-auto w-full whitespace-normal py-3" disabled={!clientName} onClick={() => { if (!clientName) return; setError(null); setPurchase({ model, label: clientName }); }}><ShoppingCart /><T text={`Payer le certificat — ${spec.label} · ${spec.euros} €`} /></Button>
+      <Button variant="brand" className="h-auto w-full whitespace-normal py-3" disabled={!clientName} onClick={() => { if (!clientName) return; setError(null); setPurchase({ model, label: clientName }); }}><ShoppingCart /><T text={`Payer le certificat — ${spec.label} · ${formatEuros(prices[model])} €`} /></Button>
       {import.meta.env["VITE_PAYMENTS_CLIENT_TOKEN"]?.startsWith("pk_test_") && <p className="text-xs text-muted-foreground">Mode test — aucun paiement réel dans l’aperçu.</p>}
       <Dialog open={purchase !== null} onOpenChange={open => { if (!open) setPurchase(null); }}>
         <DialogContent className="max-h-[90vh] w-[calc(100vw-1rem)] max-w-lg overflow-x-hidden overflow-y-auto p-3 sm:p-6">
-          <DialogHeader><DialogTitle>{purchase && `Certificat ${RESELLER_CERTIFICATES[purchase.model].label} — ${RESELLER_CERTIFICATES[purchase.model].euros} €`}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{purchase && `Certificat ${RESELLER_CERTIFICATES[purchase.model].label} — ${formatEuros(prices[purchase.model])} €`}</DialogTitle></DialogHeader>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           {purchase && <EmbeddedCheckoutProvider stripe={getStripe()} options={{ fetchClientSecret }}><EmbeddedCheckout /></EmbeddedCheckoutProvider>}
         </DialogContent>

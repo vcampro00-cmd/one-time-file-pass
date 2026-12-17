@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ChevronDown, ChevronUp, ExternalLink, KeyRound, Trash2, UserPlus } from "lucide-react";
+import { ChevronDown, ChevronUp, Euro, ExternalLink, KeyRound, Trash2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,7 @@ import { openResellerPanelAsOwner } from "@/lib/resellers.functions";
 import { hashPassword, isValidUsername, MIN_PASSWORD_LENGTH, normalizeUsername, randomHex, sha256Hex } from "@/lib/resellers";
 import { deviceStatus } from "@/lib/device-status";
 import { RESELLER_WARRANTY_MONTHS, warrantyEnd } from "@/lib/warranty";
+import { RESELLER_CERTIFICATE_MODELS, RESELLER_CERTIFICATES, formatEuros, isResellerCertificateModel, resellerPriceCents, type ResellerCertificateModel } from "@/lib/reseller-certificates";
 
 type Reseller = { id: string; name: string; username: string | null; credits: number; active: boolean; created_at: string };
 
@@ -69,6 +70,7 @@ export function ResellersPanel() {
 
 function ResellerRow({ r, onChange }: { r: Reseller; onChange: () => void }) {
   const [open, setOpen] = useState(false);
+  const [pricing, setPricing] = useState(false);
   const devices = useQuery({
     queryKey: ["reseller-devices", r.id],
     enabled: open,
@@ -116,10 +118,12 @@ function ResellerRow({ r, onChange }: { r: Reseller; onChange: () => void }) {
         </button>
         {r.credits > 0 && <span className="text-xs text-muted-foreground">Ancien solde : {r.credits} — à régler directement</span>}
         <Button size="sm" variant="outline" onClick={viewPanel}><ExternalLink /> Voir son panneau</Button>
+        <Button size="sm" variant={pricing ? "brand" : "outline"} aria-expanded={pricing} onClick={() => setPricing(!pricing)}><Euro /> Tarifs</Button>
         <Button size="sm" variant="ghost" onClick={newPassword}><KeyRound /> Mot de passe</Button>
         <Button size="sm" variant="ghost" onClick={() => update({ active: !r.active })}>{r.active ? "Désactiver" : "Activer"}</Button>
         <Button size="sm" variant="ghost" className="text-destructive" onClick={remove}><Trash2 /> Supprimer</Button>
       </div>
+      {pricing && <ResellerPrices resellerId={r.id} name={r.name} />}
       {open && (
         <div className="ml-6 rounded-md border border-border p-3">
           <p className="mb-2 text-sm font-semibold">Appareils certifiés par {r.name}</p>
@@ -142,5 +146,61 @@ function ResellerRow({ r, onChange }: { r: Reseller; onChange: () => void }) {
         </div>
       )}
     </li>
+  );
+}
+
+// Owner only: the certificate price this reseller pays for each model. An empty field keeps the default price.
+function ResellerPrices({ resellerId, name }: { resellerId: string; name: string }) {
+  const qc = useQueryClient();
+  const key = ["reseller-prices", resellerId];
+  const saved = useQuery({
+    queryKey: key,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("reseller_prices").select("model, amount").eq("reseller_id", resellerId);
+      if (error) throw error;
+      return data;
+    },
+  });
+  const [draft, setDraft] = useState<Partial<Record<ResellerCertificateModel, string>>>({});
+  const [busy, setBusy] = useState(false);
+  if (saved.isPending) return <p className="ml-6 text-sm text-muted-foreground">Chargement…</p>;
+  if (saved.isError) return <p role="alert" className="ml-6 text-sm text-destructive">Impossible de charger les tarifs.</p>;
+  const current = (m: ResellerCertificateModel) => {
+    const row = saved.data.find(p => p.model === m);
+    return row ? formatEuros(row.amount) : "";
+  };
+  const value = (m: ResellerCertificateModel) => draft[m] ?? current(m);
+  const invalid = RESELLER_CERTIFICATE_MODELS.filter(m => value(m).trim() !== "" && resellerPriceCents(value(m)) === null);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (invalid.length > 0) { toast.error("Prix invalide : entre 1 et 1000 €"); return; }
+    setBusy(true);
+    const rows = RESELLER_CERTIFICATE_MODELS.flatMap(m => { const amount = resellerPriceCents(value(m)); return amount === null ? [] : [{ reseller_id: resellerId, model: m, amount, updated_at: new Date().toISOString() }]; });
+    const cleared = RESELLER_CERTIFICATE_MODELS.filter(m => value(m).trim() === "" && saved.data?.some(p => p.model === m));
+    const up = rows.length > 0 ? await supabase.from("reseller_prices").upsert(rows) : { error: null };
+    const del = cleared.length > 0 ? await supabase.from("reseller_prices").delete().eq("reseller_id", resellerId).in("model", cleared) : { error: null };
+    setBusy(false);
+    if (up.error || del.error) { toast.error("Échec de l'enregistrement"); return; }
+    setDraft({});
+    await qc.invalidateQueries({ queryKey: key });
+    toast.success(`Tarifs de ${name} enregistrés`);
+  }
+
+  return (
+    <form onSubmit={save} className="ml-6 space-y-3 rounded-md border border-border p-3">
+      <p className="text-sm font-semibold">Tarifs de {name}</p>
+      <p className="text-xs text-muted-foreground">Prix du certificat payé par ce revendeur, par modèle. Champ vide = prix standard.</p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {RESELLER_CERTIFICATE_MODELS.filter(isResellerCertificateModel).map(m => (
+          <label key={m} className="space-y-1 text-xs">
+            <span className="font-semibold">{RESELLER_CERTIFICATES[m].label} (€)</span>
+            <Input inputMode="decimal" aria-label={`Prix ${RESELLER_CERTIFICATES[m].label} pour ${name}`} aria-invalid={invalid.includes(m)} placeholder={`${RESELLER_CERTIFICATES[m].euros} (standard)`} value={value(m)} onChange={e => setDraft({ ...draft, [m]: e.target.value })} disabled={busy} />
+          </label>
+        ))}
+      </div>
+      {invalid.length > 0 && <p role="alert" className="text-xs text-destructive">Prix invalide : entre 1 et 1000 €.</p>}
+      <Button type="submit" size="sm" variant="brand" disabled={busy || invalid.length > 0}>{busy ? "Enregistrement…" : "Enregistrer les tarifs"}</Button>
+    </form>
   );
 }

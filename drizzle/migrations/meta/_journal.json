@@ -141,6 +141,20 @@
       "when": 1797194008245,
       "tag": "0019_reseller_link_reissue_unused_only",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797532244146,
+      "tag": "0020_reseller_custom_prices",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797532444231,
+      "tag": "0021_reseller_prices_policy_initplan",
+      "breakpoints": true
     }
   ]
 }

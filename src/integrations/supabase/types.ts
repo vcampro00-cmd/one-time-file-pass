@@ -404,6 +404,36 @@ export type Database = {
           },
         ]
       }
+      reseller_prices: {
+        Row: {
+          amount: number
+          model: string
+          reseller_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          model: string
+          reseller_id: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          model?: string
+          reseller_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reseller_prices_reseller_id_fkey"
+            columns: ["reseller_id"]
+            isOneToOne: false
+            referencedRelation: "resellers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reseller_sessions: {
         Row: {
           created_at: string

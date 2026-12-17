@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { certificateClientName, isResellerCertificateModel, RESELLER_CERTIFICATES, type ResellerCertificateModel } from "@/lib/reseller-certificates";
+import { certificateClientName, isResellerCertificateModel, RESELLER_CERTIFICATES, resellerCertificateCents, resellerPriceList, type ResellerCertificateModel } from "@/lib/reseller-certificates";
 import { certifiedResellerDevices } from "@/lib/reseller-devices";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { creditsWithBonus, isHex32, isShortCode, linkExpiry, normalizeUsername, randomHex, reissueErrorMessage, sessionExpiry, sha256Hex, shortCode, verifyPassword } from "@/lib/resellers";
@@ -57,12 +57,13 @@ export const getResellerPanel = createServerFn({ method: "POST" })
       .order("created_at", { ascending: false })
       .limit(30);
     const db = await admin();
-    const [{ data: devices }, { data: used }] = await Promise.all([
+    const [{ data: devices }, { data: used }, { data: custom }] = await Promise.all([
       db.from("devices").select("id, product, ios_version, created_at, cancelled_at").eq("reseller_id", r.id).order("created_at", { ascending: false }).limit(300),
       db.from("reseller_links").select("used_at, label, short_code").eq("reseller_id", r.id).not("used_at", "is", null).order("used_at", { ascending: false }).limit(1000),
+      db.from("reseller_prices").select("model, amount").eq("reseller_id", r.id),
     ]);
     // UDID, serial and device token stay with the owner.
-    return { name: r.name, links: links ?? [], devices: certifiedResellerDevices(devices ?? [], used ?? []) };
+    return { name: r.name, links: links ?? [], devices: certifiedResellerDevices(devices ?? [], used ?? []), prices: resellerPriceList(custom ?? []) };
   });
 
 export const changeResellerClientName = createServerFn({ method: "POST" })
@@ -127,6 +128,10 @@ export const createResellerCertificateCheckout = createServerFn({ method: "POST"
     if (!r) return { error: "Session expirée, reconnectez-vous" };
     const { createStripeClient, getStripeErrorMessage } = await import("@/lib/stripe.server");
     try {
+      // The owner's price for this reseller; a failed read never falls back to another amount.
+      const { data: custom, error: priceError } = await (await admin()).from("reseller_prices").select("model, amount").eq("reseller_id", r.id);
+      if (priceError) return { error: "Prix indisponible, réessayez" };
+      const amount = resellerCertificateCents(data.model, custom ?? []);
       const stripe = createStripeClient(data.environment);
       const spec = RESELLER_CERTIFICATES[data.model];
       const price = (await stripe.prices.list({ lookup_keys: [spec.priceId] })).data[0];
@@ -136,9 +141,9 @@ export const createResellerCertificateCheckout = createServerFn({ method: "POST"
       const found = await stripe.customers.search({ query: `metadata['userId']:'${r.id}'`, limit: 1 });
       const customer = found.data[0]?.id ?? (await stripe.customers.create({ name: r.name, metadata: { userId: r.id } })).id;
       const s = await stripe.checkout.sessions.create({
-        line_items: [{ price: price.id, quantity: 1 }], customer, mode: "payment", ui_mode: "embedded_page", locale: "fr", return_url: data.returnUrl,
+        line_items: [amount === price.unit_amount ? { price: price.id, quantity: 1 } : { price_data: { currency: "eur", product: product.id, unit_amount: amount, tax_behavior: "inclusive" }, quantity: 1 }], customer, mode: "payment", ui_mode: "embedded_page", locale: "fr", return_url: data.returnUrl,
         payment_intent_data: { description: product.name }, managed_payments: { enabled: true },
-        metadata: { managed_payments: "true", kind: "reseller_certificate", reseller_id: r.id, model: data.model, label: data.label },
+        metadata: { managed_payments: "true", kind: "reseller_certificate", reseller_id: r.id, model: data.model, label: data.label, amount: String(amount) },
       } as never);
       return { clientSecret: s.client_secret ?? "" };
     } catch (e) { return { error: getStripeErrorMessage(e) }; }

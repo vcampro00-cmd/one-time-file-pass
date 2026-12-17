@@ -37,8 +37,9 @@
 - Reseller panels live at /revendeur behind owner-created username + PBKDF2 password with hashed 30-day session tokens (no auth accounts, signup stays closed); new certificates use a separate reseller model/price catalog and verified Stripe fulfillment with one link per paid session/environment; legacy balances stay for owner settlement, so direct-customer prices and old records remain intact.
 
 - Claim reseller certification links and persist the device atomically through certify_reseller_device, checking Apple PRODUCT against the purchased model; this prevents mismatched phones, reused links and lost links on failed device saves.
-- Reseller panel has three tabs; getResellerPanel pairs devices with links by timestamp (reseller-devices.ts) and never returns UDID, serial or device token.
+- getResellerPanel pairs devices with links by timestamp (reseller-devices.ts); never returns UDID, serial or device token.
 - Reseller certificate checkout requires a client name via certificateClientName (UI and server validator); short link length is SHORT_CODE_LENGTH in resellers.ts and isShortCode keeps accepting older longer codes so issued links stay valid.
-- New-device notices: notifyNewDevice emails the owner's fixed inbox, falls back to notifyOwner, and never blocks certification.
+- notifyNewDevice emails the owner's fixed inbox, falls back to notifyOwner, never blocks certification.
 - Stripe prices are tax-inclusive: set tax_behavior inclusive in sandbox and live (default adds VAT on top); reseller checkout refuses others.
-- Reissue reseller QRs only via reissue_reseller_link, for unused links only: one payment never yields two usable links, and a certified link issues no further QR.
+- Reissue reseller QRs only via reissue_reseller_link, unused links only: one payment never yields two usable links.
+- Reseller prices: reseller_prices (owner-only, cents, no row = default); checkout charges and records that amount, fulfillment verifies it, so price edits never touch paid purchases.
