@@ -190,7 +190,7 @@ function DeviceRow({ d, onChange }: { d: Row; onChange: () => void }) {
             {d.ready_at && (() => { const end = warrantyEnd(new Date(d.ready_at), d.reseller ? RESELLER_WARRANTY_MONTHS : undefined); const expired = end.getTime() < Date.now(); return <span className={`font-mono text-xs ${expired ? "font-semibold text-destructive" : "text-muted-foreground"}`}>Garantie jusqu'au {end.toLocaleDateString("fr-FR")}{expired ? " · EXPIRÉE" : ""}</span>; })()}
             {d.customer_phone && <span className="inline-flex items-center gap-1 font-mono text-[11px] text-muted-foreground"><Phone className="h-3 w-3 shrink-0" />{d.customer_phone}</span>}
           </div>
-          <DeviceCertificate deviceId={d.id} device={deviceIdentificationLabel(d.product, d.ios_version)} signed={!!d.ready_at} />
+          <DeviceCertificate deviceId={d.id} device={deviceIdentificationLabel(d.product, d.ios_version)} signed={!!d.ready_at} cancelled={!!d.cancelled_at} />
         </div>
         <Button size="sm" variant="outline" aria-expanded={expanded} aria-controls={`device-${d.id}`} onClick={() => setExpanded(!expanded)}>Gérer <ChevronDown className={expanded ? "rotate-180" : ""} /></Button>
       </div>
