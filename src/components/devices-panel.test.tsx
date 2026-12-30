@@ -27,6 +27,31 @@ function openDevice() {
 }
 
 describe("UDID copy button", () => {
+  it("opens the official certificate check synchronously without putting the UDID in the URL", async () => {
+    let finishCopy = () => {};
+    const writeText = vi.fn(() => new Promise<void>((resolve) => { finishCopy = resolve; }));
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    openDevice();
+    fireEvent.click(screen.getByRole("button", { name: "Vérifier le certificat KravaSign" }));
+    expect(writeText).toHaveBeenCalledWith("test-udid-123");
+    expect(open).toHaveBeenCalledWith("https://www.kravasign.com/check-order", "_blank", "noopener,noreferrer");
+    expect(toast.success).not.toHaveBeenCalled();
+    finishCopy();
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+  });
+
+  it("reports a failed clipboard copy when checking a certificate", async () => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true, value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) },
+    });
+    vi.spyOn(window, "open").mockReturnValue(null);
+    openDevice();
+    fireEvent.click(screen.getByRole("button", { name: "Vérifier le certificat KravaSign" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
   it("copies the selected UDID and opens KravaSign before copying resolves", async () => {
     let finishCopy = () => {};
     const writeText = vi.fn(() => new Promise<void>((resolve) => { finishCopy = resolve; }));

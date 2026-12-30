@@ -109,11 +109,11 @@ function DeviceRow({ d, onChange }: { d: Row; onChange: () => void }) {
   const [busy, setBusy] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
-  async function copyUdidAndOpenKravaSign() {
+  async function copyUdidAndOpenKravaSign(checkCertificate = false) {
     try {
       const copying = navigator.clipboard.writeText(d.udid);
       // Open during the click, before awaiting clipboard permissions, to avoid popup blocking.
-      window.open("https://www.kravasign.com/purchase", "_blank", "noopener,noreferrer");
+      window.open(checkCertificate ? "https://www.kravasign.com/check-order" : "https://www.kravasign.com/purchase", "_blank", "noopener,noreferrer");
       await copying;
       toast.success("UDID copié · Collez-le dans KravaSign");
     } catch {
@@ -201,7 +201,11 @@ function DeviceRow({ d, onChange }: { d: Row; onChange: () => void }) {
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs text-muted-foreground">UDID</span>
         <span className="break-all font-mono text-sm">{d.udid}</span>
-        <Button size="sm" variant="ghost" onClick={copyUdidAndOpenKravaSign}><Copy /> Copier</Button>
+        <Button size="sm" variant="ghost" onClick={() => copyUdidAndOpenKravaSign()}><Copy /> Copier</Button>
+      </div>
+      <div className="space-y-2">
+        <Button size="sm" variant="outline" className="h-auto whitespace-normal py-2" onClick={() => copyUdidAndOpenKravaSign(true)}><ExternalLink /> Vérifier le certificat KravaSign</Button>
+        <p className="text-xs text-muted-foreground">Copie l'UDID et ouvre la consultation officielle. Collez-le dans KravaSign pour consulter votre commande et les certificats disponibles. Le statut n'est pas vérifié automatiquement ici.</p>
       </div>
       <div className="space-y-2"><label htmlFor={`phone-${d.id}`} className="text-xs text-muted-foreground">Numéro de téléphone du client</label>
       <div className="flex flex-wrap items-center gap-2">
