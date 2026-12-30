@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { BrandLogo } from "@/components/brand-logo";
+import { PaymentThanks } from "@/components/payment-thanks";
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getStripe, getStripeEnvironment } from "@/lib/stripe";
@@ -180,6 +181,7 @@ function Panel({ session, onLogout }: { session: string; onLogout: () => void })
         <p className="text-sm text-muted-foreground">QR expiré ou perdu avant l'installation ? Utilisez « Nouveau QR » dans l'historique, sans nouveau paiement. Une fois le profil installé, le certificat est validé et aucun nouveau QR n'est possible.</p>
         {current && (
           <div className="space-y-3 pt-2 text-center">
+            <PaymentThanks />
             {qr && <img src={qr} alt="QR code de certification" className="mx-auto rounded-md bg-foreground p-2" width={240} height={240} />}
             <p className="text-sm text-muted-foreground">Scannez avec l'appareil photo de l'iPhone ou envoyez le lien.</p>
             <p className="select-all break-all rounded-md border border-border bg-muted/40 px-3 py-2 font-mono text-lg font-semibold">{typedUrlOf(current)}</p>

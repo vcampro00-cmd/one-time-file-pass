@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { Check, Copy, Loader2 } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
+import { PaymentThanks } from "@/components/payment-thanks";
 import { Button } from "@/components/ui/button";
 import { claimPurchasedCode } from "@/lib/payments.functions";
 import { savePurchase } from "@/lib/purchase-store";
@@ -61,6 +62,7 @@ function Retour() {
         {res && "code" in res && (
           <>
             <h1 className="text-2xl font-bold">Merci ! Voici votre code</h1>
+            <PaymentThanks />
             <p className="font-mono text-4xl tracking-[0.2em] text-accent">{formatCode(res.code)}</p>
             <Button type="button" variant="outline" className="w-full" onClick={() => copy(res.code)}>
               {copied ? <Check /> : <Copy />}
