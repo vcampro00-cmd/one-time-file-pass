@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ADMIN_CERTIFICATION_PROFILE_URL } from "@/lib/profile-token";
+import { DeviceCertificate } from "@/components/device-certificate";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
@@ -189,6 +190,7 @@ function DeviceRow({ d, onChange }: { d: Row; onChange: () => void }) {
             {d.ready_at && (() => { const end = warrantyEnd(new Date(d.ready_at), d.reseller ? RESELLER_WARRANTY_MONTHS : undefined); const expired = end.getTime() < Date.now(); return <span className={`font-mono text-xs ${expired ? "font-semibold text-destructive" : "text-muted-foreground"}`}>Garantie jusqu'au {end.toLocaleDateString("fr-FR")}{expired ? " · EXPIRÉE" : ""}</span>; })()}
             {d.customer_phone && <span className="inline-flex items-center gap-1 font-mono text-[11px] text-muted-foreground"><Phone className="h-3 w-3 shrink-0" />{d.customer_phone}</span>}
           </div>
+          <DeviceCertificate deviceId={d.id} device={deviceIdentificationLabel(d.product, d.ios_version)} signed={!!d.ready_at} />
         </div>
         <Button size="sm" variant="outline" aria-expanded={expanded} aria-controls={`device-${d.id}`} onClick={() => setExpanded(!expanded)}>Gérer <ChevronDown className={expanded ? "rotate-180" : ""} /></Button>
       </div>
@@ -205,7 +207,7 @@ function DeviceRow({ d, onChange }: { d: Row; onChange: () => void }) {
       </div>
       <div className="space-y-2">
         <Button size="sm" variant="outline" className="h-auto whitespace-normal py-2" onClick={() => copyUdidAndOpenKravaSign(true)}><ExternalLink /> Vérifier le certificat KravaSign</Button>
-        <p className="text-xs text-muted-foreground">Copie l'UDID et ouvre la consultation officielle. Collez-le dans KravaSign pour consulter votre commande et les certificats disponibles. Le statut n'est pas vérifié automatiquement ici.</p>
+        <p className="text-xs text-muted-foreground">Copie l'UDID et ouvre la consultation officielle. Collez-le dans KravaSign pour consulter votre commande et les certificats disponibles.</p>
       </div>
       <div className="space-y-2"><label htmlFor={`phone-${d.id}`} className="text-xs text-muted-foreground">Numéro de téléphone du client</label>
       <div className="flex flex-wrap items-center gap-2">
