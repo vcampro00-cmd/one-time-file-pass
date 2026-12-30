@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Automatic WhatsApp thank-you after confirmed code, reseller-certificate and license payments: WhatsApp Business linked; waits on the owner choosing optional/mandatory phone collection with consent and Meta template approval. Sending, durable inbox, delivery tracking and end-to-end checks are not yet implemented.
+
 - [x] Allow resellers to edit their own client names in link history and certified devices; 24 tests passed (required names, reseller-scoped writes, unchanged certification dates). Save from both tabs, cancel, reload persistence and mobile layout verified with fictitious records, then removed. No publishing performed.
 
 - [ ] New-device notice to vcampro00@gmail.com from vcamproinstaller.com: template and sending wired; waits on the email domain finishing DNS verification (test send refused with domain_not_verified and fell back to the project owner's Lovable address). Re-test a real delivery once verified.
