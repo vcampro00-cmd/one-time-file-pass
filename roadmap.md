@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Automatic WhatsApp thank-you after confirmed code, reseller-certificate and license payments: WhatsApp Business linked; waits on the owner choosing optional/mandatory phone collection with consent and Meta template approval. Sending, durable inbox, delivery tracking and end-to-end checks are not yet implemented.
+- [ ] Automatic WhatsApp thank-you for cash payments only (owner correction): WhatsApp Business linked and French template submitted to Meta. Identify where cash payments are recorded before implementing; do not attach automatic sends to Stripe checkouts. Sending, durable inbox, delivery tracking and end-to-end checks are not yet implemented.
 
 - [x] Allow resellers to edit their own client names in link history and certified devices; 24 tests passed (required names, reseller-scoped writes, unchanged certification dates). Save from both tabs, cancel, reload persistence and mobile layout verified with fictitious records, then removed. No publishing performed.
 
